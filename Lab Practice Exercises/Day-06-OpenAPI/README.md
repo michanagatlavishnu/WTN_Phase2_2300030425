@@ -79,3 +79,4 @@ All implementation and execution screenshots are available in the screenshots fo
 ## Conclusion
 
 Successfully implemented and documented Student Management REST APIs using OpenAPI and Swagger UI as part of the Wipro TalentNext Day-06 hands-on lab exercises.
+<!-- Day-06 -->
