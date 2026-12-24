@@ -53,3 +53,5 @@ REST API execution screenshots are available in the `screenshots` folder.
 Result
 
 Successfully implemented the Student Management application with all five required REST API endpoints using Spring Boot.
+
+<!-- Day-01 -->
