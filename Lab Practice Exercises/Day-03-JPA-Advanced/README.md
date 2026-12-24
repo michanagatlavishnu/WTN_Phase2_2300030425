@@ -83,3 +83,4 @@ Pagination, sorting, entity relationships and custom JPQL queries are demonstrat
 ## Screenshots
 
 Application execution, Postman API testing and MySQL database verification screenshots are available in the screenshots folder.
+<!-- Day-03 -->
