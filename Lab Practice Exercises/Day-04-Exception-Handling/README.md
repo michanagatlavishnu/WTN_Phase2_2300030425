@@ -89,3 +89,4 @@ The screenshots folder contains application execution, database creation, CRUD o
 ## Expected Result
 
 The Student Management application performs CRUD operations, handles custom exceptions and validates student details using appropriate HTTP status codes.
+<!-- Day-04 -->
