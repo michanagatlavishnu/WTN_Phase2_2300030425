@@ -57,3 +57,5 @@ Student records are managed using Spring Data JPA and stored in the MySQL databa
 ## Screenshots
 
 Execution screenshots and MySQL database verification results are available in the screenshots folder.
+
+<!-- Day-02 -->
