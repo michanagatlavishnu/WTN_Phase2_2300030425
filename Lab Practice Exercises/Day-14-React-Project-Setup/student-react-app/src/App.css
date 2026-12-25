@@ -1,0 +1,34 @@
+.app {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.student-card {
+  background: white;
+  color: #333;
+  padding: 35px;
+  border-radius: 15px;
+  box-shadow: 0 4px 20px #0002;
+  text-align: center;
+  max-width: 650px;
+}
+
+.student-card h1 {
+  color: #2563eb;
+  font-size: 28px;
+}
+
+.student-card h2 {
+  color: #334155;
+}
+
+.student-card p {
+  font-size: 18px;
+}
+
+.student-card h3 {
+  color: #16a34a;
+}
