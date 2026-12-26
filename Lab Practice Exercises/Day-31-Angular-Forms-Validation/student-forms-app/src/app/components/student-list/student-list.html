@@ -1,0 +1,71 @@
+<section class="card">
+
+  <h2>Registered Students</h2>
+
+  <p>Total Students: {{ students().length }}</p>
+
+  <button (click)="loadStudents()">
+    Refresh Records
+  </button>
+
+  @if (loading()) {
+    <p>Loading records...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  <div class="table-container">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Marks</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        @for (student of students(); track student.studentId) {
+
+          <tr>
+
+            <td>{{ student.studentId }}</td>
+            <td>{{ student.studentName }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.marks }}</td>
+
+            <td [class.pass]="student.marks >= 35"
+                [class.fail]="student.marks < 35">
+
+              {{ student.marks >= 35 ? 'PASS' : 'FAIL' }}
+
+            </td>
+
+          </tr>
+
+        } @empty {
+
+          @if (!loading() && !error()) {
+            <tr>
+              <td colspan="6">No students registered.</td>
+            </tr>
+          }
+
+        }
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</section>

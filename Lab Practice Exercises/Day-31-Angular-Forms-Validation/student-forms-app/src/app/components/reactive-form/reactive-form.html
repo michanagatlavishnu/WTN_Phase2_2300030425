@@ -1,0 +1,94 @@
+<section class="card form-card">
+
+  <h2>Reactive Student Registration Form</h2>
+
+  <p>Form validation using FormGroup and Validators.</p>
+
+  <form [formGroup]="studentForm"
+        (ngSubmit)="register()">
+
+    <label>Student Name *</label>
+
+    <input type="text"
+           formControlName="studentName"
+           placeholder="Enter student name">
+
+    @if (f.studentName.touched &&
+         (f.studentName.invalid ||
+          f.studentName.value.trim().length < 3)) {
+      <small class="validation">
+        Name must contain at least 3 characters.
+      </small>
+    }
+
+    <label>Email *</label>
+
+    <input type="email"
+           formControlName="email"
+           placeholder="Enter email">
+
+    @if (f.email.invalid && f.email.touched) {
+      <small class="validation">
+        Enter a valid email address.
+      </small>
+    }
+
+    <label>Department *</label>
+
+    <select formControlName="department">
+
+      <option value="">Select Department</option>
+
+      @for (dept of departments; track dept) {
+        <option [value]="dept">{{ dept }}</option>
+      }
+
+    </select>
+
+    @if (f.department.invalid && f.department.touched) {
+      <small class="validation">
+        Department is required.
+      </small>
+    }
+
+    <label>Marks *</label>
+
+    <input type="number"
+           formControlName="marks"
+           min="0"
+           max="100"
+           step="any"
+           placeholder="Enter marks">
+
+    @if (f.marks.invalid && f.marks.touched) {
+      <small class="validation">
+        Marks must be between 0 and 100.
+      </small>
+    }
+
+    <div class="buttons">
+
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'Saving...' : 'Register Student' }}
+      </button>
+
+      <button type="button"
+              class="gray"
+              [disabled]="busy()"
+              (click)="reset()">
+        Reset
+      </button>
+
+    </div>
+
+  </form>
+
+  @if (message()) {
+    <p class="success">{{ message() }}</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+</section>
