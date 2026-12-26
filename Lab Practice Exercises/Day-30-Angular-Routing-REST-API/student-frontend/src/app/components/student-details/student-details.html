@@ -1,0 +1,64 @@
+<section class="card details">
+
+  <h2>Student Details</h2>
+
+  @if (loading()) {
+    <p>Loading student details...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (student(); as s) {
+
+    <div class="avatar">
+      {{ s.studentName.charAt(0) }}
+    </div>
+
+    <h2>{{ s.studentName }}</h2>
+
+    <table>
+      <tr>
+        <th>Student ID</th>
+        <td>{{ s.studentId }}</td>
+      </tr>
+
+      <tr>
+        <th>Student Name</th>
+        <td>{{ s.studentName }}</td>
+      </tr>
+
+      <tr>
+        <th>Email</th>
+        <td>{{ s.email }}</td>
+      </tr>
+
+      <tr>
+        <th>Department</th>
+        <td>{{ s.department }}</td>
+      </tr>
+
+      <tr>
+        <th>Marks</th>
+        <td>{{ s.marks }}</td>
+      </tr>
+
+      <tr>
+        <th>Result</th>
+        <td>{{ s.marks >= 35 ? 'PASS' : 'FAIL' }}</td>
+      </tr>
+    </table>
+
+    <a class="btn"
+       [routerLink]="['/edit-student', s.studentId]">
+      Edit Student
+    </a>
+
+  }
+
+  <a class="btn gray" routerLink="/students">
+    Back to Students
+  </a>
+
+</section>

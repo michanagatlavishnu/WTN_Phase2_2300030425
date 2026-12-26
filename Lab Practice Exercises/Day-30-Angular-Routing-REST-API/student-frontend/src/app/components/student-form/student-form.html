@@ -1,0 +1,97 @@
+<section class="card form-card">
+
+  <h2>
+    {{ studentId === null
+      ? 'Register Student'
+      : 'Update Student' }}
+  </h2>
+
+  @if (loading()) {
+    <p>Loading student details...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (message()) {
+    <p class="success">{{ message() }}</p>
+  }
+
+  <form (ngSubmit)="saveStudent()">
+
+    <div class="form-grid">
+
+      <div>
+        <label>Student Name</label>
+
+        <input type="text"
+               name="studentName"
+               [ngModel]="student().studentName"
+               (ngModelChange)="setField('studentName', $event)"
+               placeholder="Enter student name"
+               required>
+      </div>
+
+      <div>
+        <label>Email</label>
+
+        <input type="email"
+               name="email"
+               [ngModel]="student().email"
+               (ngModelChange)="setField('email', $event)"
+               placeholder="Enter email"
+               required>
+      </div>
+
+      <div>
+        <label>Department</label>
+
+        <select name="department"
+                [ngModel]="student().department"
+                (ngModelChange)="setField('department', $event)">
+
+          @for (dept of departments; track dept) {
+            <option [value]="dept">{{ dept }}</option>
+          }
+
+        </select>
+      </div>
+
+      <div>
+        <label>Marks</label>
+
+        <input type="number"
+               name="marks"
+               [ngModel]="student().marks"
+               (ngModelChange)="setField('marks', $event)"
+               min="0"
+               max="100"
+               step="any"
+               required>
+      </div>
+
+    </div>
+
+    <div class="buttons">
+
+      <button class="btn"
+              type="submit"
+              [disabled]="busy() || loading() || loadFailed()">
+
+        {{ busy() ? 'Saving...' :
+           studentId === null ? 'Add Student' : 'Update Student' }}
+
+      </button>
+
+      <button class="btn gray"
+              type="button"
+              (click)="viewStudents()">
+        Back to Students
+      </button>
+
+    </div>
+
+  </form>
+
+</section>

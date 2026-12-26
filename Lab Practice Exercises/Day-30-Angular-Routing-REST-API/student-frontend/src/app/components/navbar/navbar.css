@@ -1,0 +1,33 @@
+header {
+  background: #1e3a8a;
+  color: white;
+  text-align: center;
+  padding: 25px;
+}
+
+header h1 {
+  margin: 0 0 10px;
+}
+
+header p {
+  margin: 5px;
+}
+
+nav {
+  background: #1e293b;
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  padding: 15px;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+}
+
+nav a:hover, nav a.active {
+  background: #2563eb;
+}

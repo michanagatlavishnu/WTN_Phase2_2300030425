@@ -1,0 +1,123 @@
+<div class="dashboard">
+
+  <div class="stat">
+    <h3>Total Students</h3>
+    <h1>{{ totalStudents() }}</h1>
+  </div>
+
+  <div class="stat">
+    <h3>Departments</h3>
+    <h1>{{ totalDepartments() }}</h1>
+  </div>
+
+  <div class="stat">
+    <h3>Average Marks</h3>
+    <h1>{{ averageMarks() }}</h1>
+  </div>
+
+</div>
+
+<section class="card">
+
+  <div class="toolbar">
+
+    <h2>Student Records</h2>
+
+    <div>
+      <a class="btn" routerLink="/add-student">
+        + Add Student
+      </a>
+
+      <button class="btn gray"
+              (click)="loadStudents()">
+        Refresh
+      </button>
+    </div>
+
+  </div>
+
+  @if (loading()) {
+    <p>Loading student records...</p>
+  }
+
+  @if (error()) {
+    <p class="error">{{ error() }}</p>
+  }
+
+  @if (message()) {
+    <p class="success">{{ message() }}</p>
+  }
+
+  <div class="table-container">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Marks</th>
+          <th>Result</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        @for (student of students(); track student.studentId) {
+
+          <tr>
+
+            <td>{{ student.studentId }}</td>
+            <td>{{ student.studentName }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.marks }}</td>
+
+            <td [class.pass]="student.marks >= 35"
+                [class.fail]="student.marks < 35">
+
+              {{ student.marks >= 35 ? 'PASS' : 'FAIL' }}
+
+            </td>
+
+            <td>
+
+              <a class="btn green small"
+                 [routerLink]="['/students', student.studentId]">
+                View
+              </a>
+
+              <a class="btn small"
+                 [routerLink]="['/edit-student', student.studentId]">
+                Edit
+              </a>
+
+              <button class="btn red small"
+                      (click)="deleteStudent(student.studentId!)">
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        } @empty {
+
+          @if (!loading() && !error()) {
+            <tr>
+              <td colspan="7">No student records found.</td>
+            </tr>
+          }
+
+        }
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</section>

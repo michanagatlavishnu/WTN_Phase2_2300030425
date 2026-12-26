@@ -1,0 +1,16 @@
+.welcome {
+  text-align: center;
+  padding: 40px;
+}
+
+.welcome p {
+  margin-bottom: 25px;
+}
+
+.welcome a {
+  margin: 5px;
+}
+
+li {
+  padding: 7px;
+}
