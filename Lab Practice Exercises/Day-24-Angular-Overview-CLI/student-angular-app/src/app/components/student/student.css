@@ -1,0 +1,32 @@
+.student {
+  background-color: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px #00000015;
+}
+
+h2 {
+  color: #1e3a8a;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid #dbe3ed;
+  padding: 12px;
+  text-align: left;
+}
+
+th {
+  background-color: #eff6ff;
+  color: #1e3a8a;
+  width: 35%;
+}
+
+.pass {
+  color: green;
+  font-weight: bold;
+}

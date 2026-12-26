@@ -1,0 +1,15 @@
+.home {
+  background-color: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px #00000015;
+}
+
+h2, h3 {
+  color: #1e3a8a;
+}
+
+li {
+  padding: 5px;
+  line-height: 1.5;
+}
