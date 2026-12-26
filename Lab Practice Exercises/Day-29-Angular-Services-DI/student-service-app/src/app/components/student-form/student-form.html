@@ -1,0 +1,85 @@
+<section class="card">
+
+  <h2>
+    {{ editingId === null
+      ? 'Register Student'
+      : 'Update Student' }}
+  </h2>
+
+  <form (ngSubmit)="saveStudent()">
+
+    <div class="form-grid">
+
+      <div>
+        <label>Student Name</label>
+
+        <input
+          type="text"
+          name="name"
+          [(ngModel)]="name"
+          placeholder="Enter student name">
+      </div>
+
+      <div>
+        <label>Email</label>
+
+        <input
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          placeholder="Enter email address">
+      </div>
+
+      <div>
+        <label>Department</label>
+
+        <select
+          name="department"
+          [(ngModel)]="department">
+
+          @for (dept of departments; track dept) {
+            <option [value]="dept">{{ dept }}</option>
+          }
+
+        </select>
+      </div>
+
+      <div>
+        <label>Marks</label>
+
+        <input
+          type="number"
+          name="marks"
+          [(ngModel)]="marks"
+          min="0"
+          max="100"
+          step="any"
+          placeholder="Enter marks">
+      </div>
+
+    </div>
+
+    @if (error) {
+      <p class="error">{{ error }}</p>
+    }
+
+    <div class="buttons">
+
+      <button type="submit">
+        {{ editingId === null
+          ? 'Add Student'
+          : 'Update Student' }}
+      </button>
+
+      <button
+        type="button"
+        class="reset"
+        (click)="resetForm()">
+        Reset
+      </button>
+
+    </div>
+
+  </form>
+
+</section>

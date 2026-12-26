@@ -1,0 +1,100 @@
+<div class="dashboard">
+
+  <div class="stat">
+    <h3>Total Students</h3>
+    <h1>{{ totalStudents() }}</h1>
+  </div>
+
+  <div class="stat">
+    <h3>Departments</h3>
+    <h1>{{ totalDepartments() }}</h1>
+  </div>
+
+  <div class="stat">
+    <h3>Average Marks</h3>
+    <h1>{{ averageMarks() }}</h1>
+  </div>
+
+</div>
+
+@if (studentService.message()) {
+
+  <div class="success">
+    {{ studentService.message() }}
+  </div>
+
+}
+
+<section class="card">
+
+  <h2>Student Records</h2>
+
+  <div class="table-container">
+
+    <table>
+
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Marks</th>
+          <th>Result</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+
+        @for (student of students(); track student.id) {
+
+          <tr>
+
+            <td>{{ student.id }}</td>
+            <td>{{ student.name }}</td>
+            <td>{{ student.email }}</td>
+            <td>{{ student.department }}</td>
+            <td>{{ student.marks }}</td>
+
+            <td
+              [class.pass]="student.marks >= 35"
+              [class.fail]="student.marks < 35">
+
+              {{ student.marks >= 35 ? 'PASS' : 'FAIL' }}
+
+            </td>
+
+            <td>
+
+              <button
+                class="edit"
+                (click)="editStudent(student)">
+                Edit
+              </button>
+
+              <button
+                class="delete"
+                (click)="deleteStudent(student.id)">
+                Delete
+              </button>
+
+            </td>
+
+          </tr>
+
+        } @empty {
+
+          <tr>
+            <td colspan="7">No student records found.</td>
+          </tr>
+
+        }
+
+      </tbody>
+
+    </table>
+
+  </div>
+
+</section>
