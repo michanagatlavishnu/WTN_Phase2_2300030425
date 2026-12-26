@@ -1,0 +1,13 @@
+{
+  "name": "student-node-backend",
+  "version": "1.0.0",
+  "description": "Wipro TalentNext Day-21 Node.js exercises",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node modules-demo.js"
+  },
+  "author": "Michanagatla Vishnu",
+  "license": "ISC"
+}

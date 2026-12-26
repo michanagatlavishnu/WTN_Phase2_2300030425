@@ -1,0 +1,144 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: #1e3a8a;
+  color: white;
+  padding: 25px;
+  text-align: center;
+}
+
+header h1 {
+  margin: 0;
+}
+
+.navbar {
+  background: #1e293b;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 15px;
+}
+
+.navbar a {
+  color: white;
+  text-decoration: none;
+  padding: 10px 20px;
+  border-radius: 6px;
+}
+
+.navbar a.active,
+.navbar a:hover {
+  background: #2563eb;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: auto;
+  padding: 30px;
+}
+
+.card {
+  background: white;
+  padding: 30px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #0002;
+  overflow-x: auto;
+}
+
+.card h1,
+.card h2 {
+  color: #1e3a8a;
+}
+
+.subnav {
+  background: #eff6ff;
+  padding: 15px;
+  border-radius: 6px;
+  margin-bottom: 20px;
+}
+
+.subnav a {
+  color: #2563eb;
+  font-weight: bold;
+  text-decoration: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+th,
+td {
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  text-align: left;
+}
+
+th {
+  background: #1e3a8a;
+  color: white;
+}
+
+tr:nth-child(even) {
+  background: #f1f5f9;
+}
+
+button,
+.btn {
+  display: inline-block;
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 6px;
+  text-decoration: none;
+  cursor: pointer;
+  margin: 5px;
+}
+
+button:hover,
+.btn:hover {
+  background: #1e40af;
+}
+
+.details {
+  background: #f1f5f9;
+  padding: 25px;
+  border-radius: 8px;
+}
+
+.details p {
+  padding: 12px;
+  background: white;
+  border-radius: 5px;
+}
+
+.error {
+  color: #dc2626 !important;
+}
+
+footer {
+  background: #1e293b;
+  color: white;
+  padding: 15px;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  main {
+    padding: 15px;
+  }
+
+  .navbar {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+}
