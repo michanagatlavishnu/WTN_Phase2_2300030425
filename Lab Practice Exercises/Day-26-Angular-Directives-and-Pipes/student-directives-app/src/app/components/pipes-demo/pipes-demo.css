@@ -1,0 +1,53 @@
+.card {
+  max-width: 1160px;
+  margin: 25px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #00000015;
+}
+
+h2 {
+  color: #1e3a8a;
+  margin-top: 0;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid #dbe3ed;
+  padding: 12px;
+  text-align: left;
+}
+
+th {
+  background: #1e3a8a;
+  color: white;
+}
+
+tr:nth-child(even) {
+  background: #f8fafc;
+}
+
+td:last-child {
+  color: #166534;
+  font-weight: bold;
+}
+
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 1200px) {
+  .card {
+    margin: 25px 20px;
+  }
+}

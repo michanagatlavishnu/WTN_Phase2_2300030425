@@ -1,0 +1,67 @@
+<section class="card">
+
+  <h2>Angular Pipes Demonstration</h2>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>Pipe</th>
+          <th>Original Value</th>
+          <th>Formatted Output</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <tr>
+          <td>Uppercase Pipe</td>
+          <td>{{ studentName }}</td>
+          <td>{{ studentName | uppercase }}</td>
+        </tr>
+
+        <tr>
+          <td>Lowercase Pipe</td>
+          <td>{{ studentName }}</td>
+          <td>{{ studentName | lowercase }}</td>
+        </tr>
+
+        <tr>
+          <td>Date Pipe</td>
+          <td>{{ today }}</td>
+          <td>{{ today | date:'dd MMM yyyy' }}</td>
+        </tr>
+
+        <tr>
+          <td>Currency Pipe</td>
+          <td>{{ courseFee }}</td>
+          <td>{{ courseFee | currency:'INR':'symbol':'1.2-2' }}</td>
+        </tr>
+
+        <tr>
+          <td>Decimal Pipe</td>
+          <td>{{ marks }}</td>
+          <td>{{ marks | number:'1.2-2' }}</td>
+        </tr>
+
+        <tr>
+          <td>Percent Pipe</td>
+          <td>{{ percentage }}</td>
+          <td>{{ percentage | percent }}</td>
+        </tr>
+
+        <tr>
+          <td>Title Case Pipe</td>
+          <td>student management system</td>
+          <td>{{ 'student management system' | titlecase }}</td>
+        </tr>
+
+        <tr>
+          <td>JSON Pipe</td>
+          <td>Student Object</td>
+          <td><pre>{{ student | json }}</pre></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</section>

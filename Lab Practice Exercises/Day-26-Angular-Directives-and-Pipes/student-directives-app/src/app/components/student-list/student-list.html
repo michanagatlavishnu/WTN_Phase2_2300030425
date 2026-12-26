@@ -1,0 +1,117 @@
+<div class="dashboard">
+
+  <div class="summary">
+    <div class="stat">
+      <h1>{{ totalStudents }}</h1>
+      <p>Total Students</p>
+    </div>
+
+    <div class="stat">
+      <h1 class="pass">{{ passedStudents }}</h1>
+      <p>Passed Students</p>
+    </div>
+
+    <div class="stat">
+      <h1 class="fail">{{ failedStudents }}</h1>
+      <p>Failed Students</p>
+    </div>
+  </div>
+
+  <section class="card">
+
+    <h2>Student Records</h2>
+
+    <div class="controls">
+
+      <select [(ngModel)]="selectedDepartment">
+        @for (department of departments; track department) {
+          <option [value]="department">
+            {{ department === 'All' ? 'All Departments' : department }}
+          </option>
+        }
+      </select>
+
+      <button (click)="toggleStudents()">
+        {{ showStudents ? 'Hide Students' : 'Show Students' }}
+      </button>
+
+      <button class="reset" (click)="resetFilter()">
+        Reset
+      </button>
+
+    </div>
+
+    <div class="info">
+      @switch (selectedDepartment) {
+        @case ('CSE') {
+          Computer Science and Engineering
+        }
+        @case ('ECE') {
+          Electronics and Communication Engineering
+        }
+        @case ('AIML') {
+          Artificial Intelligence and Machine Learning
+        }
+        @case ('IT') {
+          Information Technology
+        }
+        @default {
+          Showing All Departments
+        }
+      }
+    </div>
+
+    @if (showStudents) {
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Student Name</th>
+              <th>Department</th>
+              <th>Marks</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (student of filteredStudents; track student.id) {
+              <tr>
+                <td>{{ student.id }}</td>
+                <td>{{ student.name | uppercase }}</td>
+                <td>{{ student.department }}</td>
+
+                <td [ngStyle]="{
+                  color: student.marks >= 35 ? 'green' : 'red'
+                }">
+                  {{ student.marks | number:'1.2-2' }}
+                </td>
+
+                <td>
+                  <span [ngClass]="{
+                    'pass-badge': student.marks >= 35,
+                    'fail-badge': student.marks < 35
+                  }">
+                    {{ student.marks >= 35 ? 'PASS' : 'FAIL' }}
+                  </span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">No students found.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    } @else {
+      <p class="info">Student records are hidden.</p>
+    }
+
+    <p>Displayed Students: {{ filteredStudents.length }}</p>
+
+  </section>
+
+</div>
