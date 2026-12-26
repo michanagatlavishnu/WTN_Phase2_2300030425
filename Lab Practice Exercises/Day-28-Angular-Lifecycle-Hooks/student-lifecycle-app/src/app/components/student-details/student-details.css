@@ -1,0 +1,47 @@
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #00000015;
+  margin-bottom: 20px;
+}
+
+h2 {
+  color: #1e3a8a;
+  margin-top: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th, td {
+  border: 1px solid #dbe3ed;
+  padding: 12px;
+  text-align: left;
+}
+
+th {
+  background: #eff6ff;
+  color: #1e3a8a;
+  width: 35%;
+}
+
+.pass {
+  color: green;
+  font-weight: bold;
+}
+
+.fail {
+  color: red;
+  font-weight: bold;
+}
+
+.active {
+  background: #dcfce7;
+  color: #166534;
+  padding: 12px;
+  border-radius: 5px;
+  font-weight: bold;
+}

@@ -1,0 +1,87 @@
+.container {
+  max-width: 1100px;
+  margin: 25px auto;
+  padding: 0 20px;
+}
+
+.card {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  box-shadow: 0 3px 12px #00000015;
+  margin-bottom: 20px;
+}
+
+h2 {
+  color: #1e3a8a;
+  margin-top: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+button {
+  background: #2563eb;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+.destroy {
+  background: #dc2626;
+}
+
+.create {
+  background: #16a34a;
+}
+
+.clear {
+  background: #64748b;
+}
+
+.destroyed {
+  color: #991b1b;
+  background: #fee2e2;
+  font-weight: bold;
+}
+
+.logs {
+  background: #0f172a;
+  color: #86efac;
+  padding: 18px;
+  border-radius: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.logs p {
+  margin: 8px 0;
+}
+
+.destroy-log {
+  color: #f87171;
+}
+
+.hint {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.projected {
+  background: #eff6ff;
+  color: #1e3a8a;
+  padding: 12px;
+  border-radius: 5px;
+}

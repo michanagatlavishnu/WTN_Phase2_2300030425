@@ -1,0 +1,80 @@
+<div class="container">
+
+  <section class="card">
+
+    <h2>Lifecycle Controls</h2>
+
+    <div class="buttons">
+
+      <button (click)="updateStudent()"
+              [disabled]="!showComponent">
+        Update Student
+      </button>
+
+      <button
+        [class.destroy]="showComponent"
+        [class.create]="!showComponent"
+        (click)="toggleComponent()">
+
+        {{ showComponent
+          ? 'Destroy Component'
+          : 'Create Component' }}
+
+      </button>
+
+      <button class="clear" (click)="clearLogs()">
+        Clear Logs
+      </button>
+
+    </div>
+
+  </section>
+
+  @if (showComponent) {
+
+    <app-student-details
+      [studentName]="studentName"
+      [marks]="marks"
+      [logEvent]="recordLog">
+
+      <p class="projected">
+        Projected content from Parent Component
+      </p>
+
+    </app-student-details>
+
+  } @else {
+
+    <section class="card destroyed">
+      Student component has been destroyed.
+    </section>
+
+  }
+
+  <section class="card">
+
+    <h2>Lifecycle Event Logs</h2>
+
+    <div class="logs">
+
+      @for (log of logs(); track $index) {
+
+        <p [class.destroy-log]="log.startsWith('ngOnDestroy')">
+          {{ $index + 1 }}. {{ log }}
+        </p>
+
+      } @empty {
+
+        <p>No logs available.</p>
+
+      }
+
+    </div>
+
+    <p class="hint">
+      Open the browser console using F12 to view all lifecycle events.
+    </p>
+
+  </section>
+
+</div>

@@ -1,0 +1,41 @@
+<section class="card">
+
+  <h2>Student Details</h2>
+
+  <table>
+
+    <tr>
+      <th>Student ID</th>
+      <td>{{ studentId }}</td>
+    </tr>
+
+    <tr>
+      <th>Student Name</th>
+      <td>{{ studentName }}</td>
+    </tr>
+
+    <tr>
+      <th>Department</th>
+      <td>{{ department }}</td>
+    </tr>
+
+    <tr>
+      <th>Marks</th>
+      <td>{{ marks }}</td>
+    </tr>
+
+    <tr>
+      <th>Result</th>
+      <td [class.pass]="marks >= 35"
+          [class.fail]="marks < 35">
+        {{ marks >= 35 ? 'PASS' : 'FAIL' }}
+      </td>
+    </tr>
+
+  </table>
+
+  <p class="active">Component is active</p>
+
+  <ng-content></ng-content>
+
+</section>
