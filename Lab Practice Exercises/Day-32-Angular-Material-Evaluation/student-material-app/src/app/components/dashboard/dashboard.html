@@ -1,0 +1,377 @@
+<mat-toolbar class="main-toolbar">
+
+  <button mat-button
+          class="menu-button"
+          (click)="sidenav.toggle()">
+    ☰ Menu
+  </button>
+
+  <span>Student Management System</span>
+
+  <span class="spacer"></span>
+
+  <span class="day-label">
+    Wipro TalentNext - Day 32
+  </span>
+
+</mat-toolbar>
+
+<mat-sidenav-container class="layout">
+
+  <mat-sidenav #sidenav
+               mode="side"
+               opened
+               class="sidebar">
+
+    <h3>ADMIN PANEL</h3>
+
+    <button mat-button
+            class="nav-button"
+            (click)="loadStudents()">
+      Dashboard
+    </button>
+
+    <button mat-button
+            class="nav-button"
+            (click)="loadStudents()">
+      Student Records
+    </button>
+
+    <button mat-button
+            class="nav-button"
+            (click)="addStudent()">
+      Add Student
+    </button>
+
+    <hr>
+
+    <p>Angular Material</p>
+    <p>Spring Boot REST API</p>
+    <p>MySQL Database</p>
+
+  </mat-sidenav>
+
+  <mat-sidenav-content>
+
+    <main class="content">
+
+      <h1>Student Dashboard</h1>
+
+      <p class="subtitle">
+        Angular Material and Frontend Evaluation
+      </p>
+
+      <div class="stats">
+
+        <mat-card class="stat-card">
+
+          <mat-card-content>
+
+            <h3>Total Students</h3>
+
+            <h1>{{ totalStudents() }}</h1>
+
+          </mat-card-content>
+
+        </mat-card>
+
+        <mat-card class="stat-card">
+
+          <mat-card-content>
+
+            <h3>Departments</h3>
+
+            <h1>{{ totalDepartments() }}</h1>
+
+          </mat-card-content>
+
+        </mat-card>
+
+        <mat-card class="stat-card">
+
+          <mat-card-content>
+
+            <h3>Average Marks</h3>
+
+            <h1>{{ averageMarks() }}</h1>
+
+          </mat-card-content>
+
+        </mat-card>
+
+        <mat-card class="stat-card">
+
+          <mat-card-content>
+
+            <h3>Passed Students</h3>
+
+            <h1>{{ passedStudents() }}</h1>
+
+          </mat-card-content>
+
+        </mat-card>
+
+      </div>
+
+      <mat-card class="table-card">
+
+        <mat-card-content>
+
+          <div class="table-heading">
+
+            <h2>Student Records</h2>
+
+            <div>
+
+              <button mat-flat-button
+                      (click)="addStudent()">
+                + Add Student
+              </button>
+
+              <button mat-stroked-button
+                      (click)="loadStudents()">
+                Refresh
+              </button>
+
+            </div>
+
+          </div>
+
+          <mat-form-field appearance="outline"
+                          class="search-field">
+
+            <mat-label>Search Students</mat-label>
+
+            <input matInput
+                   (keyup)="applyFilter($event)"
+                   placeholder="Search name, email or department">
+
+          </mat-form-field>
+
+          @if (loading()) {
+
+            <div class="loading">
+
+              <mat-spinner diameter="35">
+              </mat-spinner>
+
+              <p>Loading student records...</p>
+
+            </div>
+
+          }
+
+          @if (error()) {
+
+            <p class="error">{{ error() }}</p>
+
+          }
+
+          <div class="table-wrapper">
+
+            <table mat-table
+                   [dataSource]="dataSource"
+                   matSort>
+
+              <!-- Student ID -->
+
+              <ng-container matColumnDef="studentId">
+
+                <th mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header>
+                  ID
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  {{ student.studentId }}
+
+                </td>
+
+              </ng-container>
+
+              <!-- Student Name -->
+
+              <ng-container matColumnDef="studentName">
+
+                <th mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header>
+                  Name
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  {{ student.studentName }}
+
+                </td>
+
+              </ng-container>
+
+              <!-- Email -->
+
+              <ng-container matColumnDef="email">
+
+                <th mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header>
+                  Email
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  {{ student.email }}
+
+                </td>
+
+              </ng-container>
+
+              <!-- Department -->
+
+              <ng-container matColumnDef="department">
+
+                <th mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header>
+                  Department
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  {{ student.department }}
+
+                </td>
+
+              </ng-container>
+
+              <!-- Marks -->
+
+              <ng-container matColumnDef="marks">
+
+                <th mat-header-cell
+                    *matHeaderCellDef
+                    mat-sort-header>
+                  Marks
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  {{ student.marks }}
+
+                </td>
+
+              </ng-container>
+
+              <!-- Result -->
+
+              <ng-container matColumnDef="result">
+
+                <th mat-header-cell
+                    *matHeaderCellDef>
+                  Result
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  <span
+                    [class.pass]="student.marks >= 35"
+                    [class.fail]="student.marks < 35">
+
+                    {{ student.marks >= 35
+                       ? 'PASS' : 'FAIL' }}
+
+                  </span>
+
+                </td>
+
+              </ng-container>
+
+              <!-- Actions -->
+
+              <ng-container matColumnDef="actions">
+
+                <th mat-header-cell
+                    *matHeaderCellDef>
+                  Actions
+                </th>
+
+                <td mat-cell
+                    *matCellDef="let student">
+
+                  <button mat-button
+                          class="edit-button"
+                          (click)="editStudent(student)">
+                    Edit
+                  </button>
+
+                  <button mat-button
+                          class="delete-button"
+                          [disabled]="deleting()"
+                          (click)="deleteStudent(student)">
+                    Delete
+                  </button>
+
+                </td>
+
+              </ng-container>
+
+              <tr mat-header-row
+                  *matHeaderRowDef="displayedColumns">
+              </tr>
+
+              <tr mat-row
+                  *matRowDef="let row;
+                  columns: displayedColumns">
+              </tr>
+
+              <tr *matNoDataRow>
+
+                <td [attr.colspan]="displayedColumns.length"
+                    class="empty">
+
+                  {{ loading()
+                     ? 'Loading...'
+                     : 'No matching student records.' }}
+
+                </td>
+
+              </tr>
+
+            </table>
+
+          </div>
+
+          <mat-paginator
+            [pageSize]="5"
+            [pageSizeOptions]="[3, 5, 10, 20]"
+            showFirstLastButtons
+            aria-label="Student records pagination">
+
+          </mat-paginator>
+
+        </mat-card-content>
+
+      </mat-card>
+
+    </main>
+
+    <footer>
+
+      <p>Developed by Michanagatla Vishnu</p>
+
+      <p>Wipro TalentNext | Day-32</p>
+
+      <p>Angular Material and Frontend Evaluation</p>
+
+    </footer>
+
+  </mat-sidenav-content>
+
+</mat-sidenav-container>
