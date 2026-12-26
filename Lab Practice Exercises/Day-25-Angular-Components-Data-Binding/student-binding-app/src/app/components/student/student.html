@@ -1,0 +1,124 @@
+<div class="container">
+
+  <section class="card">
+
+    <h2>Edit Student Details</h2>
+
+    <label>Student ID</label>
+    <input type="number"
+           [value]="studentId"
+           [disabled]="true">
+
+    <label>Student Name</label>
+    <input type="text"
+           [(ngModel)]="studentName"
+           (ngModelChange)="clearMessage()">
+
+    <label>Email</label>
+    <input type="email"
+           [(ngModel)]="email"
+           (ngModelChange)="clearMessage()">
+
+    <label>Department</label>
+    <select [(ngModel)]="department"
+            (ngModelChange)="clearMessage()">
+
+      <option value="CSE">CSE</option>
+      <option value="ECE">ECE</option>
+      <option value="AIML">AIML</option>
+      <option value="IT">IT</option>
+      <option value="EEE">EEE</option>
+      <option value="MECH">MECH</option>
+      <option value="CIVIL">CIVIL</option>
+
+    </select>
+
+    <label>Marks</label>
+    <input type="number"
+           min="0"
+           max="100"
+           [(ngModel)]="marks"
+           (ngModelChange)="clearMessage()">
+
+    @if (!isValid) {
+      <p class="error">
+        Enter a valid name, email and marks between 0 and 100.
+      </p>
+    }
+
+    <div class="buttons">
+
+      <button (click)="updateProfile()"
+              [disabled]="!isValid">
+        Update Profile
+      </button>
+
+      <button class="reset"
+              (click)="resetProfile()">
+        Reset
+      </button>
+
+      <button class="toggle"
+              (click)="toggleProfile()">
+        {{ showProfile ? 'Hide Profile' : 'Show Profile' }}
+      </button>
+
+    </div>
+
+    @if (message) {
+      <p class="success">{{ message }}</p>
+    }
+
+  </section>
+
+  <section class="card" [hidden]="!showProfile">
+
+    <h2>Live Student Profile</h2>
+
+    <table>
+      <tr>
+        <th>Student ID</th>
+        <td>{{ studentId }}</td>
+      </tr>
+
+      <tr>
+        <th>Student Name</th>
+        <td>{{ studentName }}</td>
+      </tr>
+
+      <tr>
+        <th>Email</th>
+        <td>{{ email }}</td>
+      </tr>
+
+      <tr>
+        <th>Department</th>
+        <td>{{ department }}</td>
+      </tr>
+
+      <tr>
+        <th>Marks</th>
+        <td>{{ marks }}</td>
+      </tr>
+
+      <tr>
+        <th>Result</th>
+        <td [class.pass]="result === 'PASS'"
+            [class.fail]="result !== 'PASS'">
+          {{ result }}
+        </td>
+      </tr>
+    </table>
+
+    <h3>Data Binding Concepts</h3>
+
+    <ul>
+      <li>Interpolation</li>
+      <li>Property Binding</li>
+      <li>Event Binding</li>
+      <li>Two-Way Data Binding</li>
+    </ul>
+
+  </section>
+
+</div>
