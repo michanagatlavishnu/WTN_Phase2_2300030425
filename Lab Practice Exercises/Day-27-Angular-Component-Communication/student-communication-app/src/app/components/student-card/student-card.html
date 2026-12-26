@@ -1,0 +1,47 @@
+<div class="card">
+
+  <div class="profile">
+
+    <div class="avatar">
+      {{ student.name.charAt(0) }}
+    </div>
+
+    <div>
+      <h2>{{ student.name }}</h2>
+      <p>Student ID: {{ student.id }}</p>
+    </div>
+
+  </div>
+
+  <hr>
+
+  <p><strong>Department:</strong> {{ student.department }}</p>
+
+  <p><strong>Email:</strong> {{ student.email }}</p>
+
+  <p><strong>Marks:</strong> {{ student.marks }}</p>
+
+  <p>
+    <strong>Result: </strong>
+
+    <span [class.pass]="student.marks >= 35"
+          [class.fail]="student.marks < 35">
+
+      {{ student.marks >= 35 ? 'PASS' : 'FAIL' }}
+
+    </span>
+  </p>
+
+  <div class="buttons">
+
+    <button class="select" (click)="selectStudent()">
+      Select
+    </button>
+
+    <button class="delete" (click)="deleteStudent()">
+      Delete
+    </button>
+
+  </div>
+
+</div>

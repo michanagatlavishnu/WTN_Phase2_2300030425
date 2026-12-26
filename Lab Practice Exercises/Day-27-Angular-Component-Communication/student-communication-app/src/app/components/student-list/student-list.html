@@ -1,0 +1,68 @@
+<div class="container">
+
+  <section class="summary">
+
+    <div>
+      <h2>Total Students</h2>
+      <h1>{{ students.length }}</h1>
+    </div>
+
+    <button (click)="resetStudents()">
+      Reset Students
+    </button>
+
+  </section>
+
+  @if (message) {
+    <div class="message">
+      {{ message }}
+    </div>
+  }
+
+  @if (selectedStudent) {
+
+    <section class="selected">
+
+      <h2>Selected Student</h2>
+
+      <p><strong>ID:</strong> {{ selectedStudent.id }}</p>
+
+      <p><strong>Name:</strong> {{ selectedStudent.name }}</p>
+
+      <p><strong>Department:</strong>
+        {{ selectedStudent.department }}
+      </p>
+
+      <p><strong>Email:</strong> {{ selectedStudent.email }}</p>
+
+      <p><strong>Marks:</strong> {{ selectedStudent.marks }}</p>
+
+      <p class="note">
+        Event received from Child Component using @Output()
+      </p>
+
+    </section>
+
+  }
+
+  <h2 class="heading">Student Records</h2>
+
+  <div class="student-grid">
+
+    @for (student of students; track student.id) {
+
+      <app-student-card
+        [student]="student"
+        (studentSelected)="onStudentSelected($event)"
+        (studentDeleted)="onStudentDeleted($event)">
+      </app-student-card>
+
+    } @empty {
+
+      <p class="empty">No student records available.</p>
+
+    }
+
+  </div>
+
+</div>
