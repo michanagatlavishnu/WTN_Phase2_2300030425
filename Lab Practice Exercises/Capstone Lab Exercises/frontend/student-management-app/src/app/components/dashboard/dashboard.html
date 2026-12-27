@@ -1,0 +1,127 @@
+<app-navbar></app-navbar>
+
+<main class="dashboard">
+
+  <section class="welcome">
+
+    <div>
+      <h1>Welcome, {{ auth.getUsername() }}!</h1>
+      <p>Student Management Dashboard</p>
+      <span class="role-badge">
+        {{ auth.getRole() }}
+      </span>
+    </div>
+
+    <button mat-stroked-button
+            (click)="loadDashboard()">
+      <mat-icon>refresh</mat-icon>
+      Refresh
+    </button>
+
+  </section>
+
+  @if (errorMessage()) {
+    <div class="error">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <section class="stats-grid">
+
+    @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+      <mat-card class="stat-card blue">
+        <mat-icon>groups</mat-icon>
+        <h2>{{ totalStudents() ?? '—' }}</h2>
+        <p>Total Students</p>
+      </mat-card>
+    }
+
+    <mat-card class="stat-card green">
+      <mat-icon>menu_book</mat-icon>
+      <h2>{{ totalCourses() ?? '—' }}</h2>
+      <p>Total Courses</p>
+    </mat-card>
+
+    <mat-card class="stat-card purple">
+      <mat-icon>assignment</mat-icon>
+      <h2>{{ totalMarks() ?? '—' }}</h2>
+      <p>
+        {{ auth.getRole() === 'STUDENT'
+           ? 'My Marks Records'
+           : 'Total Marks Records' }}
+      </p>
+    </mat-card>
+
+  </section>
+
+  <mat-card class="quick-actions">
+
+    <h2>Quick Actions</h2>
+
+    <div class="actions-grid">
+
+      @if (auth.hasRole(['ADMIN'])) {
+
+        <a mat-stroked-button
+           routerLink="/student-registration">
+          <mat-icon>person_add</mat-icon>
+          Register Student
+        </a>
+
+      }
+
+      @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+
+        <a mat-stroked-button routerLink="/students">
+          <mat-icon>groups</mat-icon>
+          Manage Students
+        </a>
+
+        <a mat-stroked-button routerLink="/marks">
+          <mat-icon>assignment</mat-icon>
+          Manage Marks
+        </a>
+
+      }
+
+      <a mat-stroked-button routerLink="/courses">
+        <mat-icon>menu_book</mat-icon>
+        {{ auth.getRole() === 'ADMIN'
+           ? 'Manage Courses'
+           : 'View Courses' }}
+      </a>
+
+      @if (auth.hasRole(['STUDENT'])) {
+
+        <a mat-stroked-button
+           routerLink="/student-profile">
+          <mat-icon>person</mat-icon>
+          My Profile
+        </a>
+
+      }
+
+    </div>
+
+  </mat-card>
+
+  <mat-card class="about">
+
+    <h2>About the System</h2>
+
+    <p>
+      A full-stack Student Management System
+      developed using Angular, Spring Boot
+      Microservices, MySQL, Eureka, API Gateway
+      and JWT authentication.
+    </p>
+
+  </mat-card>
+
+  <footer>
+    Wipro TalentNext | Capstone Project
+    <br>
+    Developed by Vishnu Michanagatla
+  </footer>
+
+</main>

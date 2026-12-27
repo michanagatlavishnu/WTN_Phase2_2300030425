@@ -1,0 +1,71 @@
+.navbar {
+  background: #142b54;
+  color: white;
+  min-height: 72px;
+  padding: 12px 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 24px;
+}
+
+.username {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.role {
+  font-size: 11px;
+  color: #bfdbfe;
+}
+
+.logout {
+  color: white !important;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 24px;
+  background: white;
+  box-shadow: 0 2px 8px #00000012;
+}
+
+.navigation a {
+  color: #334155;
+}
+
+.navigation .active {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+@media (max-width: 600px) {
+  .brand {
+    font-size: 13px;
+  }
+
+  .navbar {
+    padding: 8px;
+  }
+
+  .user-info {
+    margin-right: 5px;
+  }
+}

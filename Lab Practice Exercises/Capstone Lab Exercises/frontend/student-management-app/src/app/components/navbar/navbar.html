@@ -1,0 +1,78 @@
+<mat-toolbar class="navbar">
+
+  <div class="brand">
+    <mat-icon>school</mat-icon>
+    <span>Student Management System</span>
+  </div>
+
+  <span class="spacer"></span>
+
+  <div class="user-info">
+    <mat-icon>account_circle</mat-icon>
+
+    <div>
+      <div class="username">
+        {{ auth.getUsername() }}
+      </div>
+
+      <div class="role">
+        {{ auth.getRole() }}
+      </div>
+    </div>
+  </div>
+
+  <button mat-button class="logout"
+          (click)="logout()">
+    <mat-icon>logout</mat-icon>
+    Logout
+  </button>
+
+</mat-toolbar>
+
+<nav class="navigation">
+
+  <a mat-button routerLink="/dashboard"
+     routerLinkActive="active">
+    <mat-icon>dashboard</mat-icon>
+    Dashboard
+  </a>
+
+  @if (auth.hasRole(['ADMIN'])) {
+    <a mat-button routerLink="/student-registration"
+       routerLinkActive="active">
+      <mat-icon>person_add</mat-icon>
+      Registration
+    </a>
+  }
+
+  @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+    <a mat-button routerLink="/students"
+       routerLinkActive="active">
+      <mat-icon>groups</mat-icon>
+      Students
+    </a>
+  }
+
+  <a mat-button routerLink="/courses"
+     routerLinkActive="active">
+    <mat-icon>menu_book</mat-icon>
+    Courses
+  </a>
+
+  @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+    <a mat-button routerLink="/marks"
+       routerLinkActive="active">
+      <mat-icon>assignment</mat-icon>
+      Marks
+    </a>
+  }
+
+  @if (auth.hasRole(['STUDENT'])) {
+    <a mat-button routerLink="/student-profile"
+       routerLinkActive="active">
+      <mat-icon>person</mat-icon>
+      My Profile
+    </a>
+  }
+
+</nav>

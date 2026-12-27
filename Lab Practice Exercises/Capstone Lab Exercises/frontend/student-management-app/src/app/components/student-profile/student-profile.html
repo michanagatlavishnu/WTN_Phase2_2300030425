@@ -1,0 +1,208 @@
+<app-navbar></app-navbar>
+
+<main class="profile-page">
+
+  <section class="page-header">
+
+    <div>
+      <h1>My Student Profile</h1>
+      <p>View your personal details and academic performance.</p>
+    </div>
+
+    <button mat-stroked-button
+            [disabled]="loading()"
+            (click)="loadProfile()">
+
+      <mat-icon>refresh</mat-icon>
+      Refresh
+
+    </button>
+
+  </section>
+
+  @if (errorMessage()) {
+
+    <div class="error">
+      {{ errorMessage() }}
+    </div>
+
+  }
+
+  @if (loading()) {
+
+    <p class="empty">Loading your profile...</p>
+
+  } @else if (student(); as profile) {
+
+    <mat-card class="profile-card">
+
+      <div class="avatar">
+        <mat-icon>person</mat-icon>
+      </div>
+
+      <div class="profile-info">
+
+        <h2>{{ profile.studentName }}</h2>
+
+        <span class="role">STUDENT</span>
+
+        <div class="details">
+
+          <p>
+            <strong>Student ID:</strong>
+            {{ profile.studentId }}
+          </p>
+
+          <p>
+            <strong>Email:</strong>
+            {{ profile.email }}
+          </p>
+
+          <p>
+            <strong>Department:</strong>
+            {{ profile.department }}
+          </p>
+
+        </div>
+
+      </div>
+
+    </mat-card>
+
+    <section class="stats-grid">
+
+      <mat-card class="stat-card blue">
+
+        <mat-icon>menu_book</mat-icon>
+
+        <h2>{{ totalSubjects() }}</h2>
+
+        <p>Evaluated Subjects</p>
+
+      </mat-card>
+
+      <mat-card class="stat-card purple">
+
+        <mat-icon>analytics</mat-icon>
+
+        <h2>
+          {{ totalSubjects() > 0
+              ? (averageMarks() | number:'1.1-2') + '%'
+              : 'N/A' }}
+        </h2>
+
+        <p>Average Marks</p>
+
+      </mat-card>
+
+      <mat-card class="stat-card green">
+
+        <mat-icon>check_circle</mat-icon>
+
+        <h2>{{ passedSubjects() }}</h2>
+
+        <p>Passed Subjects</p>
+
+      </mat-card>
+
+      <mat-card class="stat-card red">
+
+        <mat-icon>cancel</mat-icon>
+
+        <h2>{{ failedSubjects() }}</h2>
+
+        <p>Failed Subjects</p>
+
+      </mat-card>
+
+    </section>
+
+    <mat-card class="table-card">
+
+      <h2>My Academic Results</h2>
+
+      <div class="table-wrapper">
+
+        <table mat-table [dataSource]="marksList()">
+
+          <ng-container matColumnDef="courseName">
+
+            <th mat-header-cell *matHeaderCellDef>
+              Course Name
+            </th>
+
+            <td mat-cell *matCellDef="let item">
+              {{ getCourseName(item.courseId) }}
+            </td>
+
+          </ng-container>
+
+          <ng-container matColumnDef="marks">
+
+            <th mat-header-cell *matHeaderCellDef>
+              Marks
+            </th>
+
+            <td mat-cell *matCellDef="let item">
+
+              <strong>{{ item.marks }}/100</strong>
+
+              <div class="progress-track">
+
+                <div class="progress-fill"
+                     [style.width.%]="item.marks">
+                </div>
+
+              </div>
+
+            </td>
+
+          </ng-container>
+
+          <ng-container matColumnDef="result">
+
+            <th mat-header-cell *matHeaderCellDef>
+              Result
+            </th>
+
+            <td mat-cell *matCellDef="let item">
+
+              <span [class]="item.marks >= 35 ? 'pass' : 'fail'">
+
+                {{ getResult(item.marks) }}
+
+              </span>
+
+            </td>
+
+          </ng-container>
+
+          <tr mat-header-row
+              *matHeaderRowDef="displayedColumns">
+          </tr>
+
+          <tr mat-row
+              *matRowDef="let row; columns: displayedColumns">
+          </tr>
+
+        </table>
+
+      </div>
+
+      @if (marksList().length === 0) {
+
+        <p class="empty">
+          No academic results are available yet.
+        </p>
+
+      }
+
+    </mat-card>
+
+  }
+
+  <footer>
+    Wipro TalentNext | Capstone Project
+  </footer>
+
+</main>

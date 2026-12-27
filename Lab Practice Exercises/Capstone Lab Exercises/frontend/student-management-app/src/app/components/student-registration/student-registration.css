@@ -1,0 +1,107 @@
+.registration-page {
+  min-height: 85vh;
+  background: #f1f5f9;
+  padding: 40px 20px;
+  box-sizing: border-box;
+}
+
+.registration-card {
+  max-width: 650px;
+  margin: auto;
+  padding: 32px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 5px 25px #00000010;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.header-icon {
+  width: 65px;
+  height: 65px;
+  background: #dbeafe;
+  color: #2563eb;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 15px;
+}
+
+.header-icon mat-icon {
+  font-size: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.header h1 {
+  color: #142b54;
+  margin-bottom: 8px;
+}
+
+.header p {
+  color: #64748b;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.buttons {
+  display: flex;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+.buttons button {
+  flex: 1;
+  min-height: 46px;
+}
+
+.success-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #dcfce7;
+  color: #166534;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+.error-message {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: #fee2e2;
+  color: #b91c1c;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+footer {
+  text-align: center;
+  margin-top: 30px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .registration-card {
+    padding: 20px;
+  }
+
+  .buttons {
+    flex-direction: column;
+  }
+}

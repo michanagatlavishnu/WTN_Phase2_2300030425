@@ -1,0 +1,127 @@
+<app-navbar></app-navbar>
+
+<main class="registration-page">
+
+  <mat-card class="registration-card">
+
+    <div class="header">
+
+      <div class="header-icon">
+        <mat-icon>person_add</mat-icon>
+      </div>
+
+      <h1>Student Registration</h1>
+
+      <p>Enter the details to register a new student.</p>
+
+    </div>
+
+    @if (successMessage()) {
+      <div class="success-message">
+        <mat-icon>check_circle</mat-icon>
+        {{ successMessage() }}
+      </div>
+    }
+
+    @if (errorMessage()) {
+      <div class="error-message">
+        <mat-icon>error</mat-icon>
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <form [formGroup]="studentForm"
+          (ngSubmit)="registerStudent()">
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Student Name</mat-label>
+
+        <input matInput
+               formControlName="studentName"
+               placeholder="Enter full name">
+
+        <mat-icon matSuffix>person</mat-icon>
+
+        @if (studentForm.controls.studentName.hasError('required')) {
+          <mat-error>Student name is required.</mat-error>
+        } @else if (studentForm.controls.studentName.invalid) {
+          <mat-error>Enter a valid name of 3–100 characters.</mat-error>
+        }
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Email Address</mat-label>
+
+        <input matInput
+               type="email"
+               formControlName="email"
+               placeholder="student@example.com">
+
+        <mat-icon matSuffix>email</mat-icon>
+
+        @if (studentForm.controls.email.hasError('required')) {
+          <mat-error>Email is required.</mat-error>
+        } @else if (studentForm.controls.email.hasError('email')) {
+          <mat-error>Enter a valid email address.</mat-error>
+        }
+
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+
+        <mat-label>Department</mat-label>
+
+        <mat-select formControlName="department">
+
+          @for (department of departments; track department) {
+
+            <mat-option [value]="department">
+              {{ department }}
+            </mat-option>
+
+          }
+
+        </mat-select>
+
+        @if (studentForm.controls.department.hasError('required')) {
+          <mat-error>Select a department.</mat-error>
+        }
+
+      </mat-form-field>
+
+      <div class="buttons">
+
+        <button mat-flat-button
+                type="submit"
+                [disabled]="loading()">
+
+          <mat-icon>person_add</mat-icon>
+
+          {{ loading() ? 'Registering...' : 'Register Student' }}
+
+        </button>
+
+        <button mat-stroked-button
+                type="button"
+                [disabled]="loading()"
+                (click)="resetForm()">
+
+          <mat-icon>refresh</mat-icon>
+          Reset
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </mat-card>
+
+  <footer>
+    Wipro TalentNext | Capstone Project
+  </footer>
+
+</main>
