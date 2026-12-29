@@ -44,7 +44,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       "SELECT content FROM resumes WHERE student_id=$1",
       studentId,
     );
-    if (!resume) fail(404, "Resume not found.");
+    if (!resume) fail(404, "There’s no PDF on file. Check the student’s resume link instead.");
     res.writeHead(200, {
       "Content-Type": "application/pdf",
       "Content-Disposition": 'attachment; filename="resume.pdf"',

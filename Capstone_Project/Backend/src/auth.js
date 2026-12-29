@@ -100,7 +100,7 @@ module.exports = async ({ req, res, url, data, user }) => {
     if (!linked || linked.email.toLowerCase() !== identity.email)
       fail(
         403,
-        "Firebase account is not linked. Sign in with your existing account and link it first.",
+        "This sign-in method isn’t linked to your account. Use your PlacementHub email and password.",
       );
     if (process.env.NODE_ENV === "production" && linked.role === "recruiter") {
       const access = await db.one(
@@ -110,13 +110,17 @@ module.exports = async ({ req, res, url, data, user }) => {
       if (!access?.approved)
         fail(
           403,
-          "Recruiter accounts require placement officer approval before signing in.",
+          "Your recruiter account is waiting for approval. Contact the placement office if you need an update.",
         );
     }
     return login(res, linked);
   }
   if (req.method === "GET" && url.pathname === "/api/auth/setup")
-    return json(res, 200, { needsOfficer: false, setupKeyRequired: false, pdfUploadsEnabled: process.env.DISABLE_PDF_UPLOADS !== "1" });
+    return json(res, 200, {
+      needsOfficer: false,
+      setupKeyRequired: false,
+      pdfUploadsEnabled: process.env.DISABLE_PDF_UPLOADS !== "1",
+    });
   if (req.method === "GET" && url.pathname === "/api/auth/me")
     return json(res, 200, { user });
   const officerCreatesStudent =
@@ -174,7 +178,7 @@ module.exports = async ({ req, res, url, data, user }) => {
         if (!key || key.length < 24)
           fail(
             403,
-            "Officer registration is not enabled. Contact a placement officer.",
+            "Officer registration is closed. Ask an existing officer to create your account.",
           );
         const provided =
             typeof data.setup_key === "string"
@@ -185,7 +189,10 @@ module.exports = async ({ req, res, url, data, user }) => {
           provided.length !== expected.length ||
           !crypto.timingSafeEqual(provided, expected)
         )
-          fail(403, "Invalid officer registration key.");
+          fail(
+            403,
+            "Check the registration key with your placement office and try again.",
+          );
       }
       const result = await db.one(
         "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id",
@@ -202,13 +209,17 @@ module.exports = async ({ req, res, url, data, user }) => {
       );
       pending = process.env.NODE_ENV === "production" && role === "recruiter";
       if (pending) {
-        await db.run("INSERT INTO account_access(user_id,verified,approved) VALUES($1,0,0)", newUser.id);
+        await db.run(
+          "INSERT INTO account_access(user_id,verified,approved) VALUES($1,0,0)",
+          newUser.id,
+        );
       }
       await event("users");
     });
     if (pending)
       return json(res, 202, {
-        message: "Recruiter account created. Wait for placement officer approval before signing in.",
+        message:
+          "Account created. You can sign in once a placement officer approves your account.",
       });
     if (user) return json(res, 201, { user: newUser });
     return login(res, newUser);
@@ -222,7 +233,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       email,
     );
     if (!found || !verify(password, found.password_hash))
-      fail(401, "Invalid email or password.");
+      fail(401, "Check your email address and password, then try again.");
     if (process.env.NODE_ENV === "production" && found.role === "recruiter") {
       const access = await db.one(
         "SELECT * FROM account_access WHERE user_id=$1",
@@ -231,7 +242,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       if (!access?.approved)
         fail(
           403,
-          "Recruiter accounts require placement officer approval before signing in.",
+          "Your recruiter account is waiting for approval. Contact the placement office if you need an update.",
         );
     }
     await db.run(
@@ -355,7 +366,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       await queueMail(
         account.email,
         "Recruiter account approved",
-        "Your recruiter account has been approved. You can sign in now.",
+        "A placement officer approved your account. Sign in to the recruiter portal to add your company and create a drive.",
       );
       await event("users");
     });
@@ -383,13 +394,14 @@ module.exports = async ({ req, res, url, data, user }) => {
         await queueMail(
           found.email,
           "Reset your PlacementHub password",
-          `A password reset was requested for your account. Open this link within 30 minutes:\n\n${new URL(process.env.PUBLIC_URL).origin}/#reset=${token}\n\nIf you did not request this, you can ignore this email.`,
+          `Use this link within 30 minutes to reset your PlacementHub password.\n\n${new URL(process.env.PUBLIC_URL).origin}/#reset=${token}\n\nIf you did not request this, you can ignore this email.`,
           expires,
         );
       });
     }
     return json(res, 200, {
-      message: "If the address is registered, a recovery email will be sent.",
+      message:
+        "If we found your account, you’ll receive a password reset link. Check your inbox and spam folder.",
     });
   }
   if (req.method === "POST" && url.pathname === "/api/auth/reset-password") {
@@ -408,7 +420,10 @@ module.exports = async ({ req, res, url, data, user }) => {
         Date.now(),
       ))
     )
-      fail(400, "This recovery link is invalid or expired.");
+      fail(
+        400,
+        "This link no longer works. Choose Forgot password to request a new one.",
+      );
     const passwordHash = hashPassword(password);
 
     await db.transaction(async () => {
@@ -417,7 +432,11 @@ module.exports = async ({ req, res, url, data, user }) => {
         hash,
         Date.now(),
       );
-      if (!reset) fail(400, "This recovery link is invalid or expired.");
+      if (!reset)
+        fail(
+          400,
+          "This link no longer works. Choose Forgot password to request a new one.",
+        );
       await db.run(
         "UPDATE users SET password_hash=$1 WHERE id=$2",
         passwordHash,

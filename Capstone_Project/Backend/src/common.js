@@ -19,8 +19,10 @@ function requireRole(user, ...roles) {
     fail(403, "You do not have permission for this action.");
 }
 function required(value, name, max = 300) {
-  if (typeof value !== "string" || !value.trim() || value.length > max)
-    fail(400, `${name} is required (maximum ${max} characters).`);
+  if (typeof value !== "string" || !value.trim())
+    fail(400, `${name} is required.`);
+  if (value.length > max)
+    fail(400, `${name} is too long. Use up to ${max} characters.`);
   return value.trim();
 }
 function optional(value, max = 2000) {

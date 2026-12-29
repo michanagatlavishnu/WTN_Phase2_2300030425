@@ -2,6 +2,14 @@
 
 This capstone connects students, placement officers and recruiters. `Frontend/` contains the HTML, CSS and browser JavaScript. `Backend/` contains the Node.js gateway, seven service processes, PostgreSQL database code, tests and deployment templates. The gateway serves the frontend and forwards API requests to the services.
 
+## Choose a portal
+
+- Students use /student to add academic details and a resume link under **My profile**, then check eligibility under **Placement drives**.
+- Recruiters use /recruiter to add a company, post a drive, and schedule interviews from **Applications**. On production, an officer must approve the account first.
+- Placement officers use /placement to approve recruiters under **Students → Account access** and check placement rates in **Analytics**.
+
+When PDF uploads are off, students can still share a resume link. Check that recruiters can open the link. Offers can be published without a PDF.
+
 ## Run on macOS
 
 Install Node.js 22.16 or newer and PostgreSQL with its command-line tools. Start your local PostgreSQL server first. Use an empty database for the first run. To keep your existing data, run the importer before the first startup as shown below. From this folder:
@@ -19,9 +27,9 @@ npm start
 
 Open http://localhost:4173. Students and recruiters can register without creating an officer first. Student, recruiter and officer pages are at `/student`, `/recruiter` and `/placement`. For local development, the server generates a private officer registration key in `Backend/data/officer-registration.key` if `OFFICER_REGISTRATION_KEY` is not set. Read that file on your own computer and enter its contents on the officer registration form. An existing officer can also create additional officers. The database and key are excluded from Git. Production still requires explicitly configured secrets. No real student records or credentials are included in this repository.
 
-## Optional Firebase email login
+## Signing in with an existing linked account
 
-Firebase email/password login can be added alongside existing PlacementHub accounts. Enable Email/Password in Firebase Authentication, then set `FIREBASE_PROJECT_ID` and `FIREBASE_WEB_API_KEY` on the backend and restart it. The web API key is public configuration, not a service-account private key; restrict its usage in Google Cloud and never commit service-account credentials. Enable the application's domain in Firebase Authentication as required by your verification settings.
+The portal uses PlacementHub email and password by default. For integrations that already use Firebase email login, configure the backend as follows. Enable Email/Password in Firebase Authentication, then set `FIREBASE_PROJECT_ID` and `FIREBASE_WEB_API_KEY` on the backend and restart it. The web API key is public configuration, not a service-account private key; restrict its usage in Google Cloud and never commit service-account credentials. Enable the application's domain in Firebase Authentication as required by your verification settings.
 
 Existing Firebase-linked accounts remain linked. The dashboard no longer offers account linking.
 

@@ -64,7 +64,7 @@ module.exports = async ({ req, res, url, data, user }) => {
     const app = await db.one(query + " WHERE a.id=$1", id(data.application_id));
     accessible(app, user);
     if (app.status !== "selected")
-      fail(400, "Only selected applications can receive an offer.");
+      fail(400, "Mark the applicant as selected before creating an offer.");
     const title = required(data.job_title, "Job title", 150),
       comp = optional(data.compensation, 150),
       joining = offerDate(data.joining_date),
@@ -172,7 +172,7 @@ module.exports = async ({ req, res, url, data, user }) => {
           current?.status !== offer.status ||
           current.application_status !== offer.application_status
         )
-          fail(409, "Offer changed. Refresh and retry.");
+          fail(409, "Someone updated this offer. Refresh the page and review the changes before trying again.");
         await db.run(
           "UPDATE offers SET status=$1,updated_at=CURRENT_TIMESTAMP WHERE id=$2",
           operation === "publish" ? "published" : "withdrawn",
@@ -287,7 +287,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       );
       await notify(
         app.student_id,
-        `Your ${app.company_name} application was updated: ${status}.`,
+        `Your application at ${app.company_name} is now marked as ${status === "rejected" ? "not selected" : status}.`,
       );
       await event("applications");
     });
@@ -323,9 +323,9 @@ module.exports = async ({ req, res, url, data, user }) => {
       const when = validDate(data.scheduled_at, "Interview date"),
         location = optional(data.location, 300);
       if (!location)
-        fail(400, "Interview location or meeting link is required.");
+        fail(400, "Enter a location or a meeting link for the interview.");
       if (Date.parse(when) <= Date.now())
-        fail(400, "Interview must be scheduled in the future.");
+        fail(400, "Choose an interview time that hasn’t passed.");
 
       const result = await db.one(
         "INSERT INTO interviews(application_id,scheduled_at,location,notes) VALUES($1,$2,$3,$4) RETURNING id",
@@ -340,7 +340,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       );
       await notify(
         app.student_id,
-        `An interview for ${app.drive_title} at ${app.company_name} is scheduled for ${when}.`,
+        `Your interview for ${app.drive_title} at ${app.company_name} is scheduled. Open Interviews for the time and location.`,
       );
       await event("interviews");
       return result.id;

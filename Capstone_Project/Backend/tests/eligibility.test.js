@@ -96,3 +96,20 @@ test("only officers can view the eligible student list, with application status"
     (e) => e.status === 403,
   );
 });
+
+test("eligibility explains a department mismatch and a missed deadline", () => {
+  const drive = {
+    allowed_departments: "Math, Physics",
+    status: "open",
+    deadline: "2000-01-01T00:00:00Z",
+    max_backlogs: 0,
+  };
+  const result = eligibility.check(drive, {
+    department: "History",
+    backlogs: 0,
+  });
+  assert.deepEqual(result.reasons, [
+    "Eligible departments: Math, Physics.",
+    "The application deadline has passed.",
+  ]);
+});

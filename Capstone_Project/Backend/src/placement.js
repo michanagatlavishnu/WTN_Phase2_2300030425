@@ -27,10 +27,10 @@ module.exports = async ({ req, res, url, data, user }) => {
     );
     if (!company) fail(404, "Company not found.");
     if (user.role === "recruiter" && company.owner_id !== user.id)
-      fail(403, "You can create drives only for your company.");
+      fail(403, "Select a company you manage to create a drive.");
     const deadline = validDate(data.deadline, "Deadline");
     if (Date.parse(deadline) <= Date.now())
-      fail(400, "Deadline must be in the future.");
+      fail(400, "Choose a closing date and time that haven’t passed.");
     const grad = number(
         data.graduation_year,
         "Graduation year",

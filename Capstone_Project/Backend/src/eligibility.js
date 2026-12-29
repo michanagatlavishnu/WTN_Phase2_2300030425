@@ -10,9 +10,11 @@ function check(drive, student) {
     if (drive.min_cgpa > 0 && student.cgpa == null)
       reasons.push("Add your CGPA to your profile.");
     else if (student.cgpa != null && student.cgpa < drive.min_cgpa)
-      reasons.push(`Minimum CGPA is ${drive.min_cgpa}.`);
+      reasons.push(`This role requires a CGPA of at least ${drive.min_cgpa}.`);
     if (student.backlogs > drive.max_backlogs)
-      reasons.push(`Maximum backlogs allowed: ${drive.max_backlogs}.`);
+      reasons.push(
+        `This drive allows up to ${drive.max_backlogs} active backlog${drive.max_backlogs === 1 ? "" : "s"}.`,
+      );
     if (
       drive.graduation_year &&
       student.graduation_year !== drive.graduation_year
@@ -33,10 +35,11 @@ function check(drive, student) {
       departments.length &&
       !departments.includes(student.department.trim().toLowerCase())
     )
-      reasons.push("Your department is not eligible.");
+      reasons.push(`Eligible departments: ${drive.allowed_departments}.`);
   }
-  if (drive.status !== "open" || Date.parse(drive.deadline) <= Date.now())
-    reasons.push("This drive is closed.");
+  if (drive.status !== "open") reasons.push("This drive is closed.");
+  else if (Date.parse(drive.deadline) <= Date.now())
+    reasons.push("The application deadline has passed.");
   return { eligible: reasons.length === 0, reasons };
 }
 module.exports = async ({ req, res, url, user }) => {
