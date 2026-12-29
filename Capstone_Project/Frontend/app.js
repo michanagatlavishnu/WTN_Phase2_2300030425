@@ -746,6 +746,7 @@ async function loggedIn(u) {
   if (location.pathname !== rolePaths[u.role])
     history.replaceState(null, "", rolePaths[u.role]);
   $("#landing").hidden = true;
+  $("#roleLanding").hidden = true;
   $("#authScreen").hidden = true;
   $("#appShell").hidden = false;
   $("#eyebrow").textContent = roleNames[u.role].toUpperCase() + " PORTAL";
@@ -768,12 +769,48 @@ async function loggedIn(u) {
     $("#liveIndicator").classList.add("disconnected");
   };
 }
+const roleLandingContent = {
+  student: {
+    tag: "STUDENT PORTAL", title: "Your next opportunity starts here.",
+    description: "Find placement drives that match your profile, apply with confidence, and follow every step of your journey.",
+    features: [["Build your profile", "Keep your education, skills and resume together."], ["Find eligible drives", "See requirements and understand your eligibility."], ["Track your progress", "Follow applications, interviews and offers in one place."]],
+    note: "Already have an account? Sign in to continue your journey."
+  },
+  recruiter: {
+    tag: "RECRUITER PORTAL", title: "Meet the talent behind tomorrow.",
+    description: "Connect your company with students and manage your placement activities from one clear workspace.",
+    features: [["Introduce your company", "Register your organisation and share its details."], ["Manage placement drives", "Create opportunities and reach eligible students."], ["Keep hiring on track", "Review applications and coordinate interviews."]],
+    note: "Recruiter accounts require placement officer approval."
+  },
+  officer: {
+    tag: "PLACEMENT OFFICER PORTAL", title: "Bring every opportunity together.",
+    description: "Support students and recruiters with a shared view of drives, applications, results and placement activity.",
+    features: [["Support your students", "Manage student profiles and academic records."], ["Coordinate with companies", "Review recruiter accounts and placement drives."], ["See the bigger picture", "Follow outcomes and placement activity as they happen."]],
+    note: "Officer accounts are managed by the placement team."
+  }
+};
+function showRoleLanding() {
+  const content = roleLandingContent[requestedRole];
+  if (!content) return showLanding();
+  $("#landing").hidden = true;
+  $("#roleLanding").hidden = false;
+  $("#authScreen").hidden = true;
+  $("#appShell").hidden = true;
+  $("#roleLandingTag").textContent = content.tag;
+  $("#roleLandingTitle").textContent = content.title;
+  $("#roleLandingDescription").textContent = content.description;
+  $("#roleLandingNote").textContent = content.note;
+  $("#roleFeatures").innerHTML = content.features.map(([title, detail]) => `<li><span aria-hidden="true">✓</span><div><strong>${esc(title)}</strong><p>${esc(detail)}</p></div></li>`).join("");
+  window.scrollTo(0, 0);
+}
+$$('[data-role-auth]').forEach(button => button.addEventListener('click', () => showAuth(button.dataset.roleAuth)));
 function showAuth(mode) {
   if (pendingSession) {
     loggedIn(pendingSession).catch(error);
     return;
   }
   $("#landing").hidden = true;
+  $("#roleLanding").hidden = true;
   $("#authScreen").hidden = false;
   $("#appShell").hidden = true;
   setAuthMode(
@@ -786,6 +823,7 @@ function showLanding() {
   requestedRole = null;
   if (location.pathname !== "/") history.pushState(null, "", "/");
   $("#landing").hidden = false;
+  $("#roleLanding").hidden = true;
   $("#authScreen").hidden = true;
   $("#appShell").hidden = true;
   window.scrollTo(0, 0);
@@ -793,8 +831,8 @@ function showLanding() {
 $$("[data-auth]").forEach((button) =>
   button.addEventListener("click", () => showAuth(button.dataset.auth)),
 );
-$("#authBack").onclick = showLanding;
-$("#authBackMobile").onclick = showLanding;
+$("#authBack").onclick = () => requestedRole ? showRoleLanding() : showLanding();
+$("#authBackMobile").onclick = () => requestedRole ? showRoleLanding() : showLanding();
 document
   .querySelector('.nav-item[data-view="results"]')
   .insertAdjacentHTML(
@@ -891,7 +929,7 @@ $("#signout").onclick = async () => {
     $("#authForm [name=role]").value = "student";
     setAuthMode(false);
     $$(".landing-login").forEach((button) => (button.textContent = "Sign in"));
-    showLanding();
+    if (requestedRole) showRoleLanding(); else showLanding();
   } catch (e) {
     error(e);
   }
@@ -954,7 +992,7 @@ window.addEventListener("popstate", () => location.reload());
         await loggedIn(session.user);
       else {
         pendingSession = null;
-        showAuth("login");
+        showRoleLanding();
         if (session.user)
           $("#authError").textContent =
             `You are signed in as a ${roleNames[session.user.role].toLowerCase()}. Sign in with a ${roleNames[requestedRole].toLowerCase()} account to use this portal.`;
