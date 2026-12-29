@@ -1,0 +1,23 @@
+[Unit]
+Description=PlacementHub application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=placementhub
+Group=placementhub
+WorkingDirectory=/opt/placementhub
+EnvironmentFile=/etc/placementhub.env
+ExecStart=/usr/bin/node /opt/placementhub/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/placementhub
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
