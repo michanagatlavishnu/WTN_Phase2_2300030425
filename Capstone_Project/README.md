@@ -81,7 +81,7 @@ Commit the source files including Backend/migrations, package-lock.json and Fron
 | STUDENT_EMAIL_DOMAINS | Comma-separated permitted domains |
 | ALERT_EMAIL | Operator address |
 | RESEND_API_KEY and EMAIL_FROM | Resend sending key and verified sender |
-| OFFSITE_S3_URI | Real private backup destination, e.g. s3://placement-hub-backups/placementhub |
+| OFFSITE_S3_URI | Optional private backup destination for independently managed off-site backups |
 | DISABLE_PDF_UPLOADS | 1 on Render without a local scanner. This rejects all new PDF uploads. To enable uploads remove this setting and supply a working CLAMD_SOCKET. |
 | FIREBASE_PROJECT_ID and FIREBASE_WEB_API_KEY | Optional Google login configuration above |
 
@@ -91,6 +91,6 @@ The remote database connection verifies the CA and hostname. URI query parameter
 
 Run the backup job on a separate trusted machine with the same DATABASE_URL, PG_SCHEMA and PGSSLROOTCERT pointing to its local CA. Use pg_dump and pg_restore compatible with the server version and an AWS CLI for uploads. Set BACKUP_DIR to a private directory and OFFSITE_S3_URI to the same destination as the app. For Cloudflare R2 set R2_ENDPOINT=https://ACCOUNT_ID.r2.cloudflarestorage.com, AWS_DEFAULT_REGION=auto, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY on the backup machine. Use a private bucket with a scoped read/write key. The web service needs no R2 credentials.
 
-Run `npm run backup` from Backend. Schedule it daily on the backup host using the supplied systemd service and timer templates with paths and environment adjusted. Keep the machine online. A local run without OFFSITE_S3_URI only creates a dump outside production. The script reads the archive with pg_restore, downloads the uploaded copy and compares hashes before recording success in PostgreSQL. Readiness flags a missing or older than 36-hour backup. Configure retention for local files and bucket objects.
+Run `npm run backup` from Backend. Schedule it daily on the backup host using the supplied systemd service and timer templates with paths and environment adjusted. Keep the machine online. A run without OFFSITE_S3_URI creates a local dump only. The script reads the archive with pg_restore, downloads the uploaded copy and compares hashes before recording success in PostgreSQL. When OFFSITE_S3_URI is configured, readiness flags a missing or older than 36-hour off-site backup. Aiven backup settings must be checked separately. Configure retention for local files and bucket objects.
 
 To test recovery, download a trusted .dump, set DATABASE_URL to a separate empty PostgreSQL database with the matching CA, and use the original PG_SCHEMA. Run `node scripts/restore.js /absolute/path/backup.dump`. Restore requires the original schema name to be unused and uses a single transaction. Check counts, application status and PDF downloads before switching traffic. This archive includes private documents, credentials and queued mail. Do not send mail from a restore test. PostgreSQL roles and Render secrets are managed separately.

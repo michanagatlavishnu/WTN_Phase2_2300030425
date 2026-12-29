@@ -67,20 +67,22 @@ async function readiness() {
       row.count < 100 && (!row.oldest || Date.now() - row.oldest < 3600000);
     const stat = fs.statfsSync(dataDir);
     checks.disk = Number(stat.bavail) * Number(stat.bsize) > 1024 * 1024 * 1024;
-    const marker = await db.one(
-      "SELECT verified_at > now()-interval '36 hours' AS fresh,object_uri FROM backup_status",
-    );
-    checks.offsiteBackup = Boolean(
-      marker?.fresh &&
-      marker.object_uri.startsWith(
-        (process.env.OFFSITE_S3_URI || "").replace(/\/$/, "") + "/",
-      ),
-    );
+    if (process.env.OFFSITE_S3_URI) {
+      const marker = await db.one(
+        "SELECT verified_at > now()-interval '36 hours' AS fresh,object_uri FROM backup_status",
+      );
+      checks.offsiteBackup = Boolean(
+        marker?.fresh &&
+        marker.object_uri.startsWith(
+          (process.env.OFFSITE_S3_URI || "").replace(/\/$/, "") + "/",
+        ),
+      );
+    }
   } catch (e) {
     if (checks.database === undefined) checks.database = false;
     if (checks.mailQueue === undefined) checks.mailQueue = false;
     if (checks.disk === undefined) checks.disk = false;
-    if (checks.offsiteBackup === undefined) checks.offsiteBackup = false;
+    if (process.env.OFFSITE_S3_URI && checks.offsiteBackup === undefined) checks.offsiteBackup = false;
   }
   return { ok: Object.values(checks).every(Boolean), checks };
 }

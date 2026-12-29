@@ -100,8 +100,6 @@ async function main() {
   const directory = process.env.BACKUP_DIR;
   if (!directory)
     throw new Error("Set BACKUP_DIR to a private backup directory.");
-  if (process.env.NODE_ENV === "production" && !process.env.OFFSITE_S3_URI)
-    throw new Error("OFFSITE_S3_URI is required in production.");
   fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
   const name = `placement-${new Date().toISOString().replace(/[:.]/g, "-")}-${crypto.randomBytes(4).toString("hex")}.dump`;
   const target = path.resolve(directory, name);

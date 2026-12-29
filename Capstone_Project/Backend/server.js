@@ -18,7 +18,6 @@ if (process.env.NODE_ENV === "production") {
     "SETUP_KEY",
     "STUDENT_EMAIL_DOMAINS",
     ...(process.env.DISABLE_PDF_UPLOADS === "1" ? [] : ["CLAMD_SOCKET"]),
-    "OFFSITE_S3_URI",
     "MONITOR_KEY",
     "ALERT_EMAIL",
   ])

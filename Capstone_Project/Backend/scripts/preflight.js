@@ -16,7 +16,6 @@ async function main() {
     "STUDENT_EMAIL_DOMAINS",
     "ALERT_EMAIL",
     ...(process.env.DISABLE_PDF_UPLOADS === "1" ? [] : ["CLAMD_SOCKET"]),
-    "OFFSITE_S3_URI",
   ];
   for (const key of required)
     report(
@@ -105,7 +104,7 @@ async function main() {
       "check npm audit and network connectivity",
     );
   }
-  try {
+  if (process.env.OFFSITE_S3_URI) try {
     const marker = await require("../src/db").db.one(
       "SELECT object_uri FROM backup_status",
     );
