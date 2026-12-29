@@ -60,13 +60,13 @@ async function getUser(req) {
   if (
     user &&
     process.env.NODE_ENV === "production" &&
-    user.role !== "officer"
+    user.role === "recruiter"
   ) {
     const access = await db.one(
       "SELECT verified,approved FROM account_access WHERE user_id=$1",
       user.id,
     );
-    if (!access?.verified || !access?.approved) return null;
+    if (!access?.approved) return null;
   }
   return user || null;
 }

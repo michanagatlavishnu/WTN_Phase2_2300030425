@@ -102,15 +102,15 @@ module.exports = async ({ req, res, url, data, user }) => {
         403,
         "Firebase account is not linked. Sign in with your existing account and link it first.",
       );
-    if (process.env.NODE_ENV === "production" && linked.role !== "officer") {
+    if (process.env.NODE_ENV === "production" && linked.role === "recruiter") {
       const access = await db.one(
         "SELECT verified,approved FROM account_access WHERE user_id=$1",
         linked.id,
       );
-      if (!access?.verified || !access?.approved)
+      if (!access?.approved)
         fail(
           403,
-          "Your PlacementHub account must be verified and approved before signing in.",
+          "Recruiter accounts require placement officer approval before signing in.",
         );
     }
     return login(res, linked);
@@ -200,35 +200,15 @@ module.exports = async ({ req, res, url, data, user }) => {
         "SELECT id,name,email,role FROM users WHERE id=$1",
         result.id,
       );
-      pending = process.env.NODE_ENV === "production" && role !== "officer";
+      pending = process.env.NODE_ENV === "production" && role === "recruiter";
       if (pending) {
-        const token = crypto.randomBytes(32).toString("hex"),
-          expires = Date.now() + 24 * 3600000;
-        await db.run(
-          "INSERT INTO account_access(user_id,verified,approved) VALUES($1,0,$2)",
-          newUser.id,
-          role === "student" ? 1 : 0,
-        );
-        await db.run(
-          "INSERT INTO email_verifications(token_hash,user_id,expires_at) VALUES($1,$2,$3)",
-          tokenHash(token),
-          newUser.id,
-          expires,
-        );
-        await queueMail(
-          newUser.email,
-          "Verify your PlacementHub email",
-          `Open this link within 24 hours to verify your email:\n\n${new URL(process.env.PUBLIC_URL).origin}/#verify=${token}\n\nIf you did not register, ignore this message.`,
-          expires,
-        );
+        await db.run("INSERT INTO account_access(user_id,verified,approved) VALUES($1,0,0)", newUser.id);
       }
       await event("users");
     });
     if (pending)
       return json(res, 202, {
-        message: officerCreatesStudent
-          ? "Student account created. The student must verify their email before signing in."
-          : "Check your email to verify your account. Recruiter accounts also require officer approval.",
+        message: "Recruiter account created. Wait for placement officer approval before signing in.",
       });
     if (user) return json(res, 201, { user: newUser });
     return login(res, newUser);
@@ -243,15 +223,15 @@ module.exports = async ({ req, res, url, data, user }) => {
     );
     if (!found || !verify(password, found.password_hash))
       fail(401, "Invalid email or password.");
-    if (process.env.NODE_ENV === "production" && found.role !== "officer") {
+    if (process.env.NODE_ENV === "production" && found.role === "recruiter") {
       const access = await db.one(
         "SELECT * FROM account_access WHERE user_id=$1",
         found.id,
       );
-      if (!access?.verified || !access?.approved)
+      if (!access?.approved)
         fail(
           403,
-          "Verify your email and, for recruiters, obtain officer approval before signing in.",
+          "Recruiter accounts require placement officer approval before signing in.",
         );
     }
     await db.run(
@@ -349,7 +329,7 @@ module.exports = async ({ req, res, url, data, user }) => {
         )
       ).map((account) => ({
         ...account,
-        verification_required: process.env.NODE_ENV === "production",
+        verification_required: false,
         approval_required:
           process.env.NODE_ENV === "production" && account.role === "recruiter",
       })),
@@ -375,7 +355,7 @@ module.exports = async ({ req, res, url, data, user }) => {
       await queueMail(
         account.email,
         "Recruiter account approved",
-        "Your recruiter account has been approved. You can sign in after verifying your email address.",
+        "Your recruiter account has been approved. You can sign in now.",
       );
       await event("users");
     });

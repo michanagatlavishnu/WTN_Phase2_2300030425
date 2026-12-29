@@ -246,12 +246,7 @@ test("full placement workflow, permissions and persistence", async (t) => {
     ).status,
     403,
   );
-  let token = await mailToken("verify", "recruiter@example.test");
-  assert.equal(
-    (await call("auth/verify-email", { method: "POST", data: { token } }))
-      .status,
-    200,
-  );
+  let token;
   const recruiterId = (
     await call("auth/accounts", { cookie: officer })
   ).body.find((x) => x.email === "recruiter@example.test").id;
@@ -294,13 +289,7 @@ test("full placement workflow, permissions and persistence", async (t) => {
       role: "student",
     },
   });
-  assert.equal(r.status, 202);
-  token = await mailToken("verify", "student@example.test");
-  assert.equal(
-    (await call("auth/verify-email", { method: "POST", data: { token } }))
-      .status,
-    200,
-  );
+  assert.equal(r.status, 200);
   r = await call("auth/login", {
     method: "POST",
     data: { email: "student@example.test", password: "password1234" },
@@ -638,8 +627,8 @@ test("full placement workflow, permissions and persistence", async (t) => {
     cookie: officer,
     data: newStudent,
   });
-  assert.equal(r.status, 202);
-  assert.match(r.body.message, /student must verify/i);
+  assert.equal(r.status, 201);
+  assert.equal((await call("auth/login", {method:"POST", data:{email:newStudent.email,password:newStudent.password}})).status, 200);
   assert.equal(r.cookie, undefined);
   assert.ok(
     (await call("students", { cookie: officer })).body.some(

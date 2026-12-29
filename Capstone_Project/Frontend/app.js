@@ -487,13 +487,13 @@ function render() {
     const accounts = cache.accounts || [];
     target.insertAdjacentHTML(
       "beforeend",
-      `<div class="section-heading accounts-heading"><div><p class="eyebrow">ACCOUNT ACCESS</p><h2>Account verification</h2><p>${accounts.some((a) => a.verification_required) ? "Email verification is required; recruiters also need officer approval." : "Local mode: email verification and recruiter approval are not required."}</p></div></div>${
+      `<div class="section-heading accounts-heading"><div><p class="eyebrow">ACCOUNT ACCESS</p><h2>Account access</h2><p>Recruiters require placement officer approval in production.</p></div></div>${
         accounts.length
           ? table(
-              ["NAME", "ROLE", "EMAIL", "VERIFIED", "APPROVAL"],
+              ["NAME", "ROLE", "EMAIL", "APPROVAL"],
               accounts.map(
                 (a) =>
-                  `<tr><td>${esc(a.name)}</td><td>${esc(a.role)}</td><td>${esc(a.email)}</td><td>${a.verified ? "Verified" : a.verification_required ? "Pending" : "Not required locally"}</td><td>${a.role !== "recruiter" ? "—" : a.approved ? "Approved" : a.approval_required ? `<button class="text-button" data-action="approve-recruiter" data-id="${a.id}">Approve</button>` : "Not required locally"}</td></tr>`,
+                  `<tr><td>${esc(a.name)}</td><td>${esc(a.role)}</td><td>${esc(a.email)}</td><td>${a.role !== "recruiter" ? "—" : a.approved ? "Approved" : a.approval_required ? `<button class="text-button" data-action="approve-recruiter" data-id="${a.id}">Approve</button>` : "Not required locally"}</td></tr>`,
               ),
             )
           : empty("No accounts have registered.")
@@ -731,7 +731,7 @@ async function action(name, id) {
   if (name === "new-student") {
     formModal(
       "Create student account",
-      `<p>The student can sign in and complete their academic profile after account setup. In production, email verification is required.</p>${field("name", "Full name", "text", "", 'required maxlength="120"')}${field("email", "University email address", "email", "", 'required maxlength="200"')}${field("password", "Temporary password", "password", "", 'required minlength="10" maxlength="200" autocomplete="new-password"')}`,
+      `<p>The student can sign in and complete their academic profile after account setup.</p>${field("name", "Full name", "text", "", 'required maxlength="120"')}${field("email", "University email address", "email", "", 'required maxlength="200"')}${field("password", "Temporary password", "password", "", 'required minlength="10" maxlength="200" autocomplete="new-password"')}`,
       "Create student",
     );
     bindForm((data) => post("auth/students", data));
@@ -886,18 +886,6 @@ $("#forgotPassword").onclick = () => {
   bindForm(async (data) => {
     await post("auth/forgot-password", data);
   });
-};
-$("#forgotPassword").parentElement.insertAdjacentHTML(
-  "beforeend",
-  ' <button type="button" id="resendVerification">Resend verification</button>',
-);
-$("#resendVerification").onclick = () => {
-  formModal(
-    "Resend verification",
-    `<p>Enter your account email to request another verification link.</p>${field("email", "Email address", "email", "", "required")}`,
-    "Send verification link",
-  );
-  bindForm((data) => post("auth/resend-verification", data));
 };
 $("#authForm").onsubmit = async (e) => {
   e.preventDefault();
