@@ -10,22 +10,57 @@ This capstone connects students, placement officers and recruiters. `Frontend/` 
 
 When PDF uploads are off, students can still share a resume link. Check that recruiters can open the link. Offers can be published without a PDF.
 
-## Run on macOS
+## Download and run locally
 
-Install Node.js 22.16 or newer and PostgreSQL with its command-line tools. Start your local PostgreSQL server first. Use an empty database for the first run. To keep your existing data, run the importer before the first startup as shown below. From this folder:
+These steps work with the same commands in Windows PowerShell, macOS Terminal, and Linux shells. You can run the project with your own local PostgreSQL database. You don’t need Aiven, Render, or Firebase accounts.
+
+### 1. Download the project
+
+Open the [GitHub repository](https://github.com/michanagatlavishnu/Wipro-TalentNext-Day-wise-Lab-Practice-Exercises) and choose **Code → Download ZIP**. Extract the ZIP and open a terminal inside the extracted `Capstone_Project` folder. You should see `Backend` and `Frontend` together.
+
+### 2. Install the prerequisites
+
+Install [Node.js](https://nodejs.org/) with npm (Node 24.12 or newer recommended) and [PostgreSQL](https://www.postgresql.org/download/) with the database server and command-line tools. Start PostgreSQL, then run these commands from `Capstone_Project`.
 
 ```sh
 cd Backend
 npm ci
-createdb placementhub
-export PGDATABASE=placementhub
-export PGHOST=/tmp
-# Optional, before first startup, if you have a previous database
-# SQLITE_SOURCE=data/placement.sqlite node scripts/import-sqlite-postgres.js
-npm start
 ```
 
-Open http://localhost:4173. Students and recruiters can register without creating an officer first. Student, recruiter and officer pages are at `/student`, `/recruiter` and `/placement`. For local development, the server generates a private officer registration key in `Backend/data/officer-registration.key` if `OFFICER_REGISTRATION_KEY` is not set. Read that file on your own computer and enter its contents on the officer registration form. An existing officer can also create additional officers. The database and key are excluded from Git. Production still requires explicitly configured secrets. No real student records or credentials are included in this repository.
+### 3. Create a local database
+
+In pgAdmin, connect to your local server, right-click **Databases → Create → Database**, enter `placementhub`, and save. Alternatively, run the command below once. Replace `postgres` with your local PostgreSQL username if it differs.
+
+```sh
+createdb -h 127.0.0.1 -U postgres placementhub
+```
+
+Create a plain text file named `.env.local` inside `Backend`. On Windows, check that the filename does not end in `.txt`. Copy these settings and replace the username and password with your local PostgreSQL credentials. Use the account that owns the database.
+
+```dotenv
+PGHOST=127.0.0.1
+PGPORT=5432
+PGDATABASE=placementhub
+PGUSER=postgres
+PGPASSWORD="replace with your local password"
+DISABLE_PDF_UPLOADS=1
+```
+
+Keep this file private. Git ignores it. Use a fresh terminal with `DATABASE_URL` unset so an existing cloud connection cannot override the local settings. If you’re migrating an existing SQLite database, follow the [import instructions](#move-existing-data-to-aiven-before-deploying) before starting the app.
+
+### 4. Start PlacementHub
+
+Run this command from `Backend` each time you want to start the app.
+
+```sh
+node --env-file=.env.local server.js
+```
+
+The server creates the tables and serves the frontend automatically. Once it starts, open [PlacementHub](http://127.0.0.1:4173). Keep the terminal open while you use the app. Press **Ctrl+C** to stop it.
+
+- [Students](http://127.0.0.1:4173/student) and [recruiters](http://127.0.0.1:4173/recruiter) can register locally right away.
+- To create a [placement officer](http://127.0.0.1:4173/placement), open `Backend/data/officer-registration.key` on your computer and paste its contents into **Officer registration key**. The server generates this private file on first local startup unless you set `OFFICER_REGISTRATION_KEY`.
+- If the server reports a connection error, check that PostgreSQL is running and that the host, port, database name, and credentials match your local server.
 
 ## Signing in with an existing linked account
 
@@ -43,23 +78,23 @@ Firebase ID tokens are verified on the backend using the Firebase Admin SDK and 
 
 ## Optional fictional case study
 
-From `Backend/`, run the following in a local PostgreSQL database with DATABASE_URL unset and a dedicated demo schema. The seed refuses to run if users already exist.
+To try sample accounts, copy `Backend/.env.local` to `Backend/.env.demo` and add `PG_SCHEMA=demo_placement` on a new line. Stop the app, leave `DATABASE_URL` unset, and run these commands from `Backend`. Run the seed command only once. It refuses to run if the demo schema already contains users.
 
 ```sh
-PG_SCHEMA=demo_placement node scripts/seed-case-study.js
-PG_SCHEMA=demo_placement npm start
+node --env-file=.env.demo scripts/seed-case-study.js
+node --env-file=.env.demo server.js
 ```
 
 The fictional accounts are `officer@example.test`, `recruiter@example.test`, `eligible@example.test` (CGPA 8.2) and `ineligible@example.test` (CGPA 6.5). Their local-demo password is `DemoPlacement2026!`. The fictional drive requires CGPA 7.0. These accounts are only created when the seed command is run.
 
 ## Tests
 
-Use a local PostgreSQL role with CREATEDB rights, OpenSSL, and matching PostgreSQL client programs on PATH. From Backend run `env -u DATABASE_URL PGHOST=/tmp npm test` on a Mac with the default Unix socket. Set PGHOST to your socket directory and PGPORT to its port if different. Tests create and drop randomly named databases. They use local fixtures for SMTP, Firebase identity verification, antivirus and the S3 CLI. PostgreSQL, pg_dump and pg_restore run for real.
+Use a local PostgreSQL role with CREATEDB rights, OpenSSL, and matching PostgreSQL client programs on PATH. From `Backend`, with `DATABASE_URL` unset, run `node --env-file=.env.local --test tests/*.test.js` in a Unix-compatible environment. Some test fixtures use Unix sockets. On Windows, use WSL for the full test suite. Tests create and drop randomly named databases. They use local fixtures for SMTP, Firebase identity verification, antivirus and the S3 CLI. PostgreSQL, pg_dump and pg_restore run for real.
 
 ## Move existing data to Aiven before deploying
 
 1. Use a dedicated PostgreSQL database. The connecting role needs permission to create a schema and own its tables. All seven services and the gateway share that schema with one connection per process. Allow additional connections for maintenance. Keep production credentials outside Git.
-2. Stop writers and keep a separate private backup of the SQLite source including any WAL files. Download the Aiven CA certificate to your Mac. In the Backend directory use the following commands in zsh. Paste the private Aiven service URI at the hidden prompt. Use the actual certificate location.
+2. Stop writers and keep a separate private backup of the SQLite source including any WAL files. Download the Aiven CA certificate to your computer. In the Backend directory use the following commands in zsh. Paste the private Aiven service URI at the hidden prompt. Use the actual certificate location.
 
 ```sh
 npm ci
