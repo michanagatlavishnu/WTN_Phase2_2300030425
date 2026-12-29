@@ -4,6 +4,11 @@ const fs = require("node:fs"),
   path = require("node:path");
 const [, , service, command, source, destination] = process.argv;
 if (service !== "s3" || command !== "cp") process.exit(2);
+if (process.env.EXPECT_R2_ENDPOINT) {
+  const args = process.argv.slice(6);
+  if (!args.includes("--endpoint-url") || args[args.indexOf("--endpoint-url") + 1] !== process.env.EXPECT_R2_ENDPOINT ||
+      args.includes("--sse") || args.includes("--checksum-algorithm") || args.includes("--checksum-mode")) process.exit(3);
+}
 function local(value) {
   if (!value.startsWith("s3://")) return value;
   return path.join(process.env.FAKE_BUCKET_DIR, value.slice(5));

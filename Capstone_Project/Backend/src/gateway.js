@@ -51,27 +51,31 @@ async function readiness() {
     notification: base + 6,
   }))
     checks[name] = await probe(port);
-  checks.scanner = process.env.CLAMD_SOCKET
-    ? await ping()
-    : process.env.NODE_ENV !== "production";
+  checks.scanner =
+    process.env.DISABLE_PDF_UPLOADS === "1" ||
+    (process.env.CLAMD_SOCKET
+      ? await ping()
+      : process.env.NODE_ENV !== "production");
   try {
     checks.database =
-      db.prepare("PRAGMA quick_check").get().quick_check === "ok";
-    const row = db
-      .prepare(
-        "SELECT COUNT(*) AS count,MIN(created_at) AS oldest FROM mail_queue WHERE expires_at IS NULL OR expires_at>?",
-      )
-      .get(Date.now());
+      (await db.one("SELECT 1 AS ok FROM users LIMIT 1")) !== null;
+    const row = await db.one(
+      "SELECT COUNT(*) AS count,MIN(created_at) AS oldest FROM mail_queue WHERE expires_at IS NULL OR expires_at>$1",
+      Date.now(),
+    );
     checks.mailQueue =
       row.count < 100 && (!row.oldest || Date.now() - row.oldest < 3600000);
     const stat = fs.statfsSync(dataDir);
     checks.disk = Number(stat.bavail) * Number(stat.bsize) > 1024 * 1024 * 1024;
-    const marker = JSON.parse(
-      fs.readFileSync(path.join(dataDir, "last-offsite-backup.json"), "utf8"),
+    const marker = await db.one(
+      "SELECT verified_at > now()-interval '36 hours' AS fresh,object_uri FROM backup_status",
     );
-    checks.offsiteBackup =
-      Number.isFinite(Date.parse(marker.verifiedAt)) &&
-      Date.now() - Date.parse(marker.verifiedAt) < 36 * 3600000;
+    checks.offsiteBackup = Boolean(
+      marker?.fresh &&
+      marker.object_uri.startsWith(
+        (process.env.OFFSITE_S3_URI || "").replace(/\/$/, "") + "/",
+      ),
+    );
   } catch (e) {
     if (checks.database === undefined) checks.database = false;
     if (checks.mailQueue === undefined) checks.mailQueue = false;
@@ -83,7 +87,14 @@ async function readiness() {
 function start(port) {
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
-    if (url.pathname === "/healthz") return json(res, 200, { ok: true });
+    if (url.pathname === "/healthz") {
+      try {
+        await db.one("SELECT 1 FROM users LIMIT 1");
+        return json(res, 200, { ok: true });
+      } catch {
+        return json(res, 503, { ok: false });
+      }
+    }
     if (url.pathname === "/_internal/health") {
       const key = req.headers["x-monitor-key"];
       if (!process.env.MONITOR_KEY || key !== process.env.MONITOR_KEY)
@@ -121,31 +132,37 @@ function start(port) {
         return json(res, 415, { error: "Unsupported content type." });
     }
     if (url.pathname === "/api/events") {
-      if (!getUser(req)) return json(res, 401, { error: "Please sign in." });
-      res.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-        "X-Accel-Buffering": "no",
-      });
-      res.write(": connected\n\n");
-      let last = db
-        .prepare("SELECT COALESCE(MAX(id),0) AS n FROM events")
-        .get().n;
-      const timer = setInterval(() => {
-        try {
-          const n = db
-            .prepare("SELECT COALESCE(MAX(id),0) AS n FROM events")
-            .get().n;
-          if (n > last) {
-            last = n;
-            res.write(`event: update\ndata: ${n}\n\n`);
-          } else res.write(": ping\n\n");
-        } catch {
-          res.end();
-        }
-      }, 1500);
-      req.on("close", () => clearInterval(timer));
+      try {
+        if (!(await getUser(req)))
+          return json(res, 401, { error: "Please sign in." });
+        res.writeHead(200, {
+          "Content-Type": "text/event-stream",
+          "Cache-Control": "no-cache, no-transform",
+          Connection: "keep-alive",
+          "X-Accel-Buffering": "no",
+        });
+        res.write(": connected\n\n");
+        let last = (await db.one("SELECT COALESCE(MAX(id),0) AS n FROM events"))
+          .n;
+        const timer = setInterval(async () => {
+          try {
+            const n = (
+              await db.one("SELECT COALESCE(MAX(id),0) AS n FROM events")
+            ).n;
+            if (n > last) {
+              last = n;
+              res.write(`event: update\ndata: ${n}\n\n`);
+            } else res.write(": ping\n\n");
+          } catch {
+            res.end();
+          }
+        }, 1500);
+        req.on("close", () => clearInterval(timer));
+      } catch {
+        if (!res.headersSent)
+          return json(res, 503, { error: "Database unavailable." });
+        res.end();
+      }
       return;
     }
     if (url.pathname.startsWith("/api/")) {

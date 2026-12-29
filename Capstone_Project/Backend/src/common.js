@@ -44,7 +44,7 @@ function id(value) {
 function tokenHash(token) {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
-function getUser(req) {
+async function getUser(req) {
   const cookie = (req.headers.cookie || "")
     .split(";")
     .map((x) => x.trim())
@@ -52,19 +52,20 @@ function getUser(req) {
   if (!cookie) return null;
   const token = cookie.slice(8);
   if (!/^[a-f0-9]{64}$/.test(token)) return null;
-  const user = db
-    .prepare(
-      "SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?",
-    )
-    .get(tokenHash(token), Date.now());
+  const user = await db.one(
+    "SELECT u.id,u.name,u.email,u.role FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=$1 AND s.expires_at>$2",
+    tokenHash(token),
+    Date.now(),
+  );
   if (
     user &&
     process.env.NODE_ENV === "production" &&
     user.role !== "officer"
   ) {
-    const access = db
-      .prepare("SELECT verified,approved FROM account_access WHERE user_id=?")
-      .get(user.id);
+    const access = await db.one(
+      "SELECT verified,approved FROM account_access WHERE user_id=$1",
+      user.id,
+    );
     if (!access?.verified || !access?.approved) return null;
   }
   return user || null;

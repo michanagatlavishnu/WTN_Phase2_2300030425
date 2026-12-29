@@ -15,10 +15,8 @@ async function main() {
     "MONITOR_KEY",
     "STUDENT_EMAIL_DOMAINS",
     "ALERT_EMAIL",
-    "CLAMD_SOCKET",
+    ...(process.env.DISABLE_PDF_UPLOADS === "1" ? [] : ["CLAMD_SOCKET"]),
     "OFFSITE_S3_URI",
-    "DATA_DIR",
-    "BACKUP_DIR",
   ];
   for (const key of required)
     report(
@@ -42,27 +40,29 @@ async function main() {
   } catch {
     report("public HTTPS origin", false);
   }
-  report("malware scanner reachable", await ping());
+  if (process.env.DISABLE_PDF_UPLOADS !== "1")
+    report("malware scanner reachable", await ping());
   if (process.env.RESEND_API_KEY && process.env.EMAIL_FROM) {
     report("Email API settings present", true, "delivery requires a real test");
-  } else try {
-    const port = Number(process.env.SMTP_PORT || 587),
-      secure = process.env.SMTP_SECURE === "1" || port === 465;
-    const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port,
-      secure,
-      requireTLS: !secure,
-      auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
-      connectionTimeout: 10000,
-      socketTimeout: 10000,
-    });
-    await transport.verify();
-    transport.close();
-    report("SMTP authentication and TLS", true);
-  } catch {
-    report("SMTP authentication and TLS", false);
-  }
+  } else
+    try {
+      const port = Number(process.env.SMTP_PORT || 587),
+        secure = process.env.SMTP_SECURE === "1" || port === 465;
+      const transport = nodemailer.createTransport({
+        host: process.env.SMTP_HOST,
+        port,
+        secure,
+        requireTLS: !secure,
+        auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+        connectionTimeout: 10000,
+        socketTimeout: 10000,
+      });
+      await transport.verify();
+      transport.close();
+      report("SMTP authentication and TLS", true);
+    } catch {
+      report("SMTP authentication and TLS", false);
+    }
   try {
     const local = await fetch(
       `http://127.0.0.1:${Number(process.env.PORT || 4173)}/_internal/health`,
@@ -106,18 +106,14 @@ async function main() {
     );
   }
   try {
-    const marker = JSON.parse(
-      fs.readFileSync(
-        `${process.env.DATA_DIR}/last-offsite-backup.json`,
-        "utf8",
-      ),
+    const marker = await require("../src/db").db.one(
+      "SELECT object_uri FROM backup_status",
     );
     report(
       "off-site backup destination",
-      typeof marker.object === "string" &&
-        marker.object.startsWith(
-          process.env.OFFSITE_S3_URI.replace(/\/$/, "") + "/",
-        ),
+      marker?.object_uri.startsWith(
+        process.env.OFFSITE_S3_URI.replace(/\/$/, "") + "/",
+      ),
     );
   } catch {
     report("off-site backup destination", false);

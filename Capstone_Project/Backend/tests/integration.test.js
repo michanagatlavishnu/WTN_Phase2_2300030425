@@ -1,3 +1,4 @@
+require("./database");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn, execFileSync } = require("node:child_process");
@@ -467,12 +468,11 @@ test("full placement workflow, permissions and persistence", async (t) => {
   const otherId = (await call("auth/accounts", { cookie: officer })).body.find(
     (x) => x.email === "another@example.test",
   ).id;
-  const { DatabaseSync } = require("node:sqlite");
-  const fixtureDb = new DatabaseSync(path.join(dir, "placement.sqlite"));
-  fixtureDb
-    .prepare("UPDATE account_access SET verified=1 WHERE user_id=?")
-    .run(otherId);
-  fixtureDb.close();
+  await require("../src/db").db.run(
+    "UPDATE account_access SET verified=1 WHERE user_id=$1",
+    otherId,
+  );
+
   assert.equal(
     (
       await call(`auth/accounts/${otherId}/approve`, {
@@ -628,22 +628,81 @@ test("full placement workflow, permissions and persistence", async (t) => {
     (await call("applications", { cookie: r.cookie })).body[0].technical_score,
     90,
   );
-  const newStudent = { name: "Created Student", email: "created-student@example.test", password: "password1234" };
-  r = await call("auth/students", { method: "POST", cookie: officer, data: newStudent });
+  const newStudent = {
+    name: "Created Student",
+    email: "created-student@example.test",
+    password: "password1234",
+  };
+  r = await call("auth/students", {
+    method: "POST",
+    cookie: officer,
+    data: newStudent,
+  });
   assert.equal(r.status, 202);
   assert.match(r.body.message, /student must verify/i);
   assert.equal(r.cookie, undefined);
-  assert.ok((await call("students", { cookie: officer })).body.some((s) => s.email === newStudent.email));
-  assert.equal((await call("auth/students", { method: "POST", cookie: officer, data: newStudent })).status, 409);
-  assert.equal((await call("auth/students", { method: "POST", cookie: student, data: newStudent })).status, 403);
-  const newOfficer = { name: "Created Officer", email: "created-officer@example.test", password: "password1234" };
-  r = await call("auth/officers", { method: "POST", cookie: officer, data: newOfficer });
+  assert.ok(
+    (await call("students", { cookie: officer })).body.some(
+      (s) => s.email === newStudent.email,
+    ),
+  );
+  assert.equal(
+    (
+      await call("auth/students", {
+        method: "POST",
+        cookie: officer,
+        data: newStudent,
+      })
+    ).status,
+    409,
+  );
+  assert.equal(
+    (
+      await call("auth/students", {
+        method: "POST",
+        cookie: student,
+        data: newStudent,
+      })
+    ).status,
+    403,
+  );
+  const newOfficer = {
+    name: "Created Officer",
+    email: "created-officer@example.test",
+    password: "password1234",
+  };
+  r = await call("auth/officers", {
+    method: "POST",
+    cookie: officer,
+    data: newOfficer,
+  });
   assert.equal(r.status, 201);
   assert.equal(r.body.user.role, "officer");
   assert.equal(r.cookie, undefined);
-  assert.equal((await call("auth/me", { cookie: officer })).body.user.role, "officer");
-  assert.equal((await call("auth/officers", { method: "POST", cookie: recruiter, data: newOfficer })).status, 403);
-  assert.equal((await call("auth/officers", { method: "POST", cookie: officer, data: newOfficer })).status, 409);
+  assert.equal(
+    (await call("auth/me", { cookie: officer })).body.user.role,
+    "officer",
+  );
+  assert.equal(
+    (
+      await call("auth/officers", {
+        method: "POST",
+        cookie: recruiter,
+        data: newOfficer,
+      })
+    ).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call("auth/officers", {
+        method: "POST",
+        cookie: officer,
+        data: newOfficer,
+      })
+    ).status,
+    409,
+  );
   const backupDir = path.join(dir, "backups");
   execFileSync(process.execPath, ["scripts/backup.js"], {
     cwd: path.join(__dirname, ".."),
@@ -658,16 +717,30 @@ test("full placement workflow, permissions and persistence", async (t) => {
     stdio: "pipe",
   });
   const backupFile = path.join(backupDir, fs.readdirSync(backupDir)[0]);
-  const backupDb = new DatabaseSync(backupFile, { readOnly: true });
-  assert.equal(
-    backupDb.prepare("SELECT count(*) AS count FROM resumes").get().count,
-    1,
-  );
-  assert.equal(
-    backupDb.prepare("SELECT status FROM applications").get().status,
-    "selected",
-  );
-  backupDb.close();
+  const restored = process.env.PGDATABASE + "_restored";
+  execFileSync("createdb", [restored]);
+  try {
+    execFileSync(process.execPath, ["scripts/restore.js", backupFile], {
+      env: { ...process.env, PGDATABASE: restored },
+    });
+    const query = (sql) =>
+      execFileSync("psql", ["-XAt", "-d", restored, "-c", sql], {
+        encoding: "utf8",
+      }).trim();
+    assert.equal(
+      query(
+        "SELECT count(*) FROM test_portal.resumes WHERE octet_length(content)>0",
+      ),
+      "1",
+    );
+    assert.equal(
+      query("SELECT status FROM test_portal.applications"),
+      "selected",
+    );
+  } finally {
+    execFileSync("dropdb", [restored]);
+  }
+
   assert.equal(
     fs.readdirSync(path.join(dir, "bucket", "test-bucket", "placementhub"))
       .length,
@@ -725,11 +798,44 @@ test("failed off-site verification retains the local snapshot and does not mark 
     }),
   );
   assert.equal(
-    fs.readdirSync(backupDir).filter((x) => x.endsWith(".sqlite")).length,
+    fs.readdirSync(backupDir).filter((x) => x.endsWith(".dump")).length,
     1,
   );
   assert.equal(
     fs.existsSync(path.join(dir, "last-offsite-backup.json")),
     false,
   );
+});
+
+test("R2 backup uploads and verifies using the configured endpoint", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "placement-r2-"));
+  const endpoint =
+    "https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com";
+  try {
+    execFileSync(process.execPath, ["scripts/backup.js"], {
+      cwd: path.join(__dirname, ".."),
+      env: {
+        ...process.env,
+        DATA_DIR: dir,
+        BACKUP_DIR: path.join(dir, "backups"),
+        OFFSITE_S3_URI: "s3://test-bucket/placementhub",
+        R2_ENDPOINT: endpoint,
+        AWS_CLI: path.join(__dirname, "fake-aws.js"),
+        FAKE_BUCKET_DIR: path.join(dir, "bucket"),
+        EXPECT_R2_ENDPOINT: endpoint,
+      },
+      stdio: "pipe",
+    });
+    const marker = JSON.parse(
+      fs.readFileSync(path.join(dir, "last-offsite-backup.json"), "utf8"),
+    );
+    assert.ok(marker.object.startsWith("s3://test-bucket/placementhub/"));
+    assert.equal(
+      fs.readdirSync(path.join(dir, "bucket", "test-bucket", "placementhub"))
+        .length,
+      1,
+    );
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "firebase-admin": "^14.7.0",
-    "nodemailer": "^11.1.0"
+    "nodemailer": "^11.1.0",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "prettier": "^3.10.3"

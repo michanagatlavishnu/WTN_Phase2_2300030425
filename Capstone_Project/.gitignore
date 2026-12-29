@@ -1,0 +1,14 @@
+**/node_modules/
+**/data/
+**/.env
+**/.env.*
+!**/.env.example
+**/*.sqlite
+**/*.sqlite-wal
+**/*.sqlite-shm
+.DS_Store
+
+**/*.dump
+**/*.pem
+**/*.key
+**/backups/

@@ -43,15 +43,12 @@ module.exports = async ({ req, res, url, user }) => {
   const list = url.pathname.match(/^\/api\/eligibility\/(\d+)\/students$/);
   if (req.method === "GET" && list) {
     requireRole(user, "officer");
-    const drive = db
-      .prepare("SELECT * FROM drives WHERE id=?")
-      .get(id(list[1]));
+    const drive = await db.one("SELECT * FROM drives WHERE id=$1", id(list[1]));
     if (!drive) fail(404, "Drive not found.");
-    const students = db
-      .prepare(
-        "SELECT u.id,u.name,u.email,s.roll_number,s.department,s.graduation_year,s.cgpa,s.backlogs,a.status AS application_status FROM students s JOIN users u ON u.id=s.user_id LEFT JOIN applications a ON a.student_id=s.user_id AND a.drive_id=? ORDER BY u.name",
-      )
-      .all(drive.id);
+    const students = await db.all(
+      "SELECT u.id,u.name,u.email,s.roll_number,s.department,s.graduation_year,s.cgpa,s.backlogs,a.status AS application_status FROM students s JOIN users u ON u.id=s.user_id LEFT JOIN applications a ON a.student_id=s.user_id AND a.drive_id=$1 ORDER BY u.name",
+      drive.id,
+    );
     return json(res, 200, {
       students: students.filter((student) => check(drive, student).eligible),
       criteria: {
@@ -65,16 +62,17 @@ module.exports = async ({ req, res, url, user }) => {
   requireRole(user, "student");
   const match = url.pathname.match(/^\/api\/eligibility\/(\d+)$/);
   if (req.method === "GET" && match) {
-    const drive = db
-      .prepare("SELECT * FROM drives WHERE id=?")
-      .get(id(match[1]));
+    const drive = await db.one(
+      "SELECT * FROM drives WHERE id=$1",
+      id(match[1]),
+    );
     if (!drive) fail(404, "Drive not found.");
     return json(
       res,
       200,
       check(
         drive,
-        db.prepare("SELECT * FROM students WHERE user_id=?").get(user.id),
+        await db.one("SELECT * FROM students WHERE user_id=$1", user.id),
       ),
     );
   }

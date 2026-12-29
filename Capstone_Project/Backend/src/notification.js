@@ -6,21 +6,20 @@ module.exports = async ({ req, res, url, user }) => {
     return json(
       res,
       200,
-      db
-        .prepare(
-          "SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 100",
-        )
-        .all(user.id),
+      await db.all(
+        "SELECT * FROM notifications WHERE user_id=$1 ORDER BY id DESC LIMIT 100",
+        user.id,
+      ),
     );
   const match = url.pathname.match(/^\/api\/notifications\/(\d+)\/read$/);
   if (match && req.method === "PATCH") {
-    const result = db
-      .prepare(
-        "UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?",
-      )
-      .run(id(match[1]), user.id);
-    if (!result.changes) fail(404, "Notification not found.");
-    event("notifications");
+    const result = await db.run(
+      "UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE id=$1 AND user_id=$2",
+      id(match[1]),
+      user.id,
+    );
+    if (!result.rowCount) fail(404, "Notification not found.");
+    await event("notifications");
     return json(res, 200, { ok: true });
   }
   fail(404, "Endpoint not found.");

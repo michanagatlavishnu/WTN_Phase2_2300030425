@@ -11,16 +11,18 @@ module.exports = async ({ req, res, url, data, user }) => {
     )
       fail(400, "Upload a valid PDF file.");
     await scanner.scan(data);
-    db.prepare(
-      "INSERT INTO resumes(student_id,content,updated_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(student_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP",
-    ).run(user.id, data);
-    event("students");
+    await db.run(
+      "INSERT INTO resumes(student_id,content,updated_at) VALUES($1,$2,CURRENT_TIMESTAMP) ON CONFLICT(student_id) DO UPDATE SET content=excluded.content,updated_at=CURRENT_TIMESTAMP",
+      user.id,
+      data,
+    );
+    await event("students");
     return json(res, 200, { ok: true });
   }
   if (url.pathname === "/api/students/me/resume" && req.method === "DELETE") {
     requireRole(user, "student");
-    db.prepare("DELETE FROM resumes WHERE student_id=?").run(user.id);
-    event("students");
+    await db.run("DELETE FROM resumes WHERE student_id=$1", user.id);
+    await event("students");
     return json(res, 200, { ok: true });
   }
   const resumeMatch = url.pathname.match(/^\/api\/students\/(\d+)\/resume$/);
@@ -31,16 +33,17 @@ module.exports = async ({ req, res, url, data, user }) => {
       fail(403, "Access denied.");
     if (
       user.role === "recruiter" &&
-      !db
-        .prepare(
-          "SELECT 1 FROM applications a JOIN drives d ON d.id=a.drive_id JOIN companies c ON c.id=d.company_id WHERE a.student_id=? AND c.owner_id=?",
-        )
-        .get(studentId, user.id)
+      !(await db.one(
+        "SELECT 1 FROM applications a JOIN drives d ON d.id=a.drive_id JOIN companies c ON c.id=d.company_id WHERE a.student_id=$1 AND c.owner_id=$2",
+        studentId,
+        user.id,
+      ))
     )
       fail(403, "Access denied.");
-    const resume = db
-      .prepare("SELECT content FROM resumes WHERE student_id=?")
-      .get(studentId);
+    const resume = await db.one(
+      "SELECT content FROM resumes WHERE student_id=$1",
+      studentId,
+    );
     if (!resume) fail(404, "Resume not found.");
     res.writeHead(200, {
       "Content-Type": "application/pdf",
@@ -58,11 +61,10 @@ module.exports = async ({ req, res, url, data, user }) => {
       return json(
         res,
         200,
-        db
-          .prepare(
-            "SELECT u.name,u.email,s.*,EXISTS(SELECT 1 FROM resumes r WHERE r.student_id=s.user_id) AS has_resume FROM students s JOIN users u ON u.id=s.user_id WHERE s.user_id=?",
-          )
-          .get(user.id),
+        await db.one(
+          "SELECT u.name,u.email,s.*,EXISTS(SELECT 1 FROM resumes r WHERE r.student_id=s.user_id) AS has_resume FROM students s JOIN users u ON u.id=s.user_id WHERE s.user_id=$1",
+          user.id,
+        ),
       );
     if (req.method === "PUT") {
       const grad = number(
@@ -79,9 +81,8 @@ module.exports = async ({ req, res, url, data, user }) => {
         !Number.isInteger(backlogs)
       )
         fail(400, "Graduation year and backlogs must be whole numbers.");
-      db.prepare(
-        "UPDATE students SET roll_number=?,department=?,graduation_year=?,cgpa=?,backlogs=?,phone=?,skills=?,resume_url=? WHERE user_id=?",
-      ).run(
+      await db.run(
+        "UPDATE students SET roll_number=$1,department=$2,graduation_year=$3,cgpa=$4,backlogs=$5,phone=$6,skills=$7,resume_url=$8 WHERE user_id=$9",
         optional(data.roll_number, 80),
         optional(data.department, 120),
         grad,
@@ -92,7 +93,7 @@ module.exports = async ({ req, res, url, data, user }) => {
         optional(data.resume_url, 1000),
         user.id,
       );
-      event("students");
+      await event("students");
       return json(res, 200, { ok: true });
     }
   }
@@ -101,11 +102,9 @@ module.exports = async ({ req, res, url, data, user }) => {
     return json(
       res,
       200,
-      db
-        .prepare(
-          "SELECT u.id,u.name,u.email,s.roll_number,s.department,s.graduation_year,s.cgpa,s.backlogs FROM students s JOIN users u ON u.id=s.user_id ORDER BY u.name",
-        )
-        .all(),
+      await db.all(
+        "SELECT u.id,u.name,u.email,s.roll_number,s.department,s.graduation_year,s.cgpa,s.backlogs FROM students s JOIN users u ON u.id=s.user_id ORDER BY u.name",
+      ),
     );
   }
   fail(404, "Endpoint not found.");

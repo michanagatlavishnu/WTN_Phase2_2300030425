@@ -1,3 +1,4 @@
+require("./database");
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -52,21 +53,19 @@ test("a 7.0-CGPA drive only requires the configured criteria", () => {
 });
 
 test("only officers can view the eligible student list, with application status", async () => {
-  db.prepare(
+  await db.run(
     "INSERT INTO users(id,name,email,password_hash,role) VALUES (1,'Officer','officer@example.test','test','officer'),(2,'Eligible','eligible@example.test','test','student'),(3,'Ineligible','ineligible@example.test','test','student'),(4,'Recruiter','recruiter@example.test','test','recruiter')",
-  ).run();
-  db.prepare(
+  );
+  await db.run(
     "INSERT INTO students(user_id,cgpa,backlogs) VALUES(2,7,0),(3,6.99,0)",
-  ).run();
-  db.prepare(
-    "INSERT INTO companies(id,name,owner_id) VALUES(1,'Company',4)",
-  ).run();
-  db.prepare(
+  );
+  await db.run("INSERT INTO companies(id,name,owner_id) VALUES(1,'Company',4)");
+  await db.run(
     "INSERT INTO drives(id,company_id,title,job_type,deadline,min_cgpa,created_by) VALUES(1,1,'Engineer','Full-time','2099-01-01T00:00:00Z',7,4)",
-  ).run();
-  db.prepare(
+  );
+  await db.run(
     "INSERT INTO applications(drive_id,student_id,status) VALUES(1,2,'assessment')",
-  ).run();
+  );
   let code, result;
   const response = {
     writeHead(status) {

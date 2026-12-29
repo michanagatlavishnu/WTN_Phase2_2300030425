@@ -43,7 +43,7 @@ http
         return json(res, 403, { error: "Access denied." });
       const url = new URL(req.url, "http://localhost");
       if (url.pathname === "/_internal/health" && req.method === "GET") {
-        require("./src/db").db.prepare("SELECT 1").get();
+        await require("./src/db").db.one("SELECT 1");
         return json(res, 200, { ok: true });
       }
       const isResume =
@@ -51,7 +51,7 @@ http
         isLetter =
           /^\/api\/offers\/\d+\/letter$/.test(url.pathname) &&
           req.method === "PUT";
-      const user = getUser(req);
+      const user = await getUser(req);
       if (
         (isResume && user?.role !== "student") ||
         (isLetter && !["officer", "recruiter"].includes(user?.role))
@@ -65,7 +65,7 @@ http
             : {};
       await handler({ req, res, url, data, user });
     } catch (e) {
-      if (e.code?.startsWith("SQLITE_CONSTRAINT") || (e.errcode & 255) === 19)
+      if (e.code?.startsWith("23"))
         return json(res, 409, {
           error: "This record already exists or conflicts with another record.",
         });

@@ -44,6 +44,10 @@ function exchange(command, payload) {
   });
 }
 async function scan(buffer) {
+  if (process.env.DISABLE_PDF_UPLOADS === "1")
+    throw Object.assign(Error("PDF uploads are disabled on this deployment."), {
+      status: 503,
+    });
   if (!process.env.CLAMD_SOCKET) {
     if (process.env.NODE_ENV === "production")
       throw Object.assign(new Error("Malware scanner is unavailable."), {

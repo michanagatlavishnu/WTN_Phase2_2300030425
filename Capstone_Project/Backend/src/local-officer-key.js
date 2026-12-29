@@ -16,7 +16,8 @@ function localOfficerKey(dataDirectory) {
     if (error.code !== "EEXIST") throw error;
   }
   const key = fs.readFileSync(keyPath, "utf8").trim();
-  if (key.length < 24) throw new Error("The local officer registration key is invalid.");
+  if (key.length < 24)
+    throw new Error("The local officer registration key is invalid.");
   return { key, keyPath };
 }
 
