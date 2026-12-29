@@ -1,0 +1,16 @@
+[Unit]
+Description=Check PlacementHub health and notify operators
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=placementhub
+Group=placementhub
+WorkingDirectory=/opt/placementhub
+EnvironmentFile=/etc/placementhub.env
+ExecStart=/usr/bin/node /opt/placementhub/scripts/monitor.js
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
