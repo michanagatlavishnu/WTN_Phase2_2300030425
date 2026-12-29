@@ -23,13 +23,13 @@ Open http://localhost:4173. Students and recruiters can register without creatin
 
 Firebase email/password login can be added alongside existing PlacementHub accounts. Enable Email/Password in Firebase Authentication, then set `FIREBASE_PROJECT_ID` and `FIREBASE_WEB_API_KEY` on the backend and restart it. The web API key is public configuration, not a service-account private key; restrict its usage in Google Cloud and never commit service-account credentials. Enable the application's domain in Firebase Authentication as required by your verification settings.
 
-Sign in with your existing PlacementHub account, select **Link Firebase login**, and create or sign in to a Firebase email/password account with the same email. Verify the email sent by Firebase, then return and link it. The Firebase email sign-in button is not displayed; use your PlacementHub credentials or a linked Google account to sign in. Linking requires an authenticated PlacementHub session and a verified Firebase identity; a matching email alone does not automatically grant an account or change roles. Existing PlacementHub login and role/approval checks remain active.
+Existing Firebase-linked accounts remain linked. The dashboard no longer offers account linking.
 
 ### Google sign-in
 
 Enable Google under Firebase Authentication → Sign-in method and configure its support email. In Authentication → Settings → Authorized domains, add `localhost` for local development and your Render hostname for deployment. Set `FIREBASE_PROJECT_ID` and `FIREBASE_WEB_API_KEY`. This setup uses the default `<project-id>.firebaseapp.com` auth domain. Restart the backend after changing configuration.
 
-First sign in to an existing PlacementHub account and select **Link Google account** in the sidebar. Choose a Google account with the same verified email address. Once linked, sign out and use **Sign in with Google** on the appropriate role portal. Google sign-in does not create a PlacementHub account or bypass verification, recruiter approval, or role checks. If the Firebase project already has a separate email/password identity for that email, Google must first be linked to that Firebase identity; this application does not currently provide that Firebase provider-linking operation. Pop-ups must be allowed in the browser.
+Google sign-in is available for previously linked accounts. New accounts cannot currently link a Google identity through the dashboard. Existing PlacementHub password login remains available. Pop-ups must be allowed in the browser.
 
 Firebase ID tokens are verified on the backend using the Firebase Admin SDK and the configured project ID. This implementation does not check Firebase token revocation during token exchange and does not provide an unlink feature. Firebase handles its verification emails; the existing notification and PlacementHub password-reset email settings are separate. PostgreSQL stores linked identities, resumes and offer letters.
 

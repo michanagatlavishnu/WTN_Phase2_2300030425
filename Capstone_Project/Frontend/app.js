@@ -53,16 +53,6 @@ async function api(path, options = {}) {
 function post(path, data, method = "POST") {
   return api(path, { method, body: JSON.stringify(data) });
 }
-async function firebasePasswordRequest(method, email, password) {
-  if (!firebaseWebKey) throw new Error("Firebase login is not configured.");
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${encodeURIComponent(firebaseWebKey)}`, {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password, returnSecureToken: true }),
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error("Firebase could not authenticate this email and password. Check your credentials or Firebase setup.");
-  return result.idToken;
-}
 async function googleIdToken() {
   if (!firebaseGoogleReady) throw new Error("Google sign-in is not configured.");
   let sdk;
@@ -811,9 +801,7 @@ document
     "afterend",
     '<button class="nav-item" data-view="offers"><i>✉</i>Placement offers</button>',
   );
-document.querySelector(".side-bottom").insertAdjacentHTML("afterbegin", '<button class="nav-item" id="linkFirebase" hidden><i>↗</i>Link Firebase login</button>');
 $("#authForm").insertAdjacentHTML("afterend", '<button class="outline full google-login" id="googleLogin" type="button" hidden><svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285f4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.9 6.1-15z"/><path fill="#34a853" d="M24 44.5c5.5 0 10.1-1.8 13.5-5l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.7-3.6-11.3-8.3H5.9v5.3A20.4 20.4 0 0 0 24 44.5z"/><path fill="#fbbc05" d="M12.7 28a12.3 12.3 0 0 1 0-8V14.7H5.9a20.5 20.5 0 0 0 0 18.6z"/><path fill="#ea4335" d="M24 11.7c3 0 5.6 1 7.7 3l5.9-5.9A19.6 19.6 0 0 0 24 3.5 20.4 20.4 0 0 0 5.9 14.7l6.8 5.3c1.6-4.7 6-8.3 11.3-8.3z"/></svg><span>Sign in with Google</span></button>');
-document.querySelector(".side-bottom").insertAdjacentHTML("afterbegin", '<button class="nav-item" id="linkGoogle" hidden><i>↗</i>Link Google account</button>');
 $("#googleLogin").onclick = async () => {
   try {
     const result = await post("auth/firebase/login", { idToken: await googleIdToken() });
@@ -823,37 +811,6 @@ $("#googleLogin").onclick = async () => {
     }
     await loggedIn(result.user);
   } catch (err) { $("#authError").textContent = err.message; }
-};
-$("#linkGoogle").onclick = async () => {
-  try {
-    await post("auth/firebase/link", { idToken: await googleIdToken() });
-    toast("Google account linked successfully.");
-  } catch (err) { error(err); }
-};
-$("#linkFirebase").onclick = () => {
-  formModal("Link Firebase login", `<p>First create and verify a Firebase email/password account with the same email as your PlacementHub account. Enter its credentials below to link it securely. Your current PlacementHub login remains available.</p>${field("email", "Firebase email", "email", user.email, "required")}${field("password", "Firebase password", "password", "", 'required autocomplete="current-password"')}`, "Link account");
-  $("#modalForm").insertAdjacentHTML("beforeend", ' <button class="outline" type="button" id="firebaseCreate">Create Firebase account</button>');
-  $("#firebaseCreate").onclick = async () => {
-    const form = $("#modalForm"), button = $("#firebaseCreate");
-    if (!form.reportValidity()) return;
-    if (form.elements.email.value.trim().toLowerCase() !== user.email.toLowerCase()) {
-      $("#modalError").textContent = "Use the email address on your PlacementHub account.";
-      return;
-    }
-    button.disabled = true;
-    try {
-      const token = await firebasePasswordRequest("signUp", form.elements.email.value, form.elements.password.value);
-      const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(firebaseWebKey)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestType: "VERIFY_EMAIL", idToken: token }) });
-      if (!response.ok) throw new Error("Account created, but Firebase could not send a verification email. Configure Firebase email verification, then resend it.");
-      $("#modalError").textContent = "Firebase account created. Verify the email sent by Firebase, then return here and select Link account.";
-    } catch (err) { $("#modalError").textContent = err.message; }
-    finally { button.disabled = false; }
-  };
-  bindForm(async (data) => {
-    const token = await firebasePasswordRequest("signInWithPassword", data.email, data.password);
-    await post("auth/firebase/link", { idToken: token });
-    return { message: "Firebase login linked successfully." };
-  });
 };
 api("auth/firebase/config").then((config) => {
   if (config.enabled) {
@@ -869,8 +826,6 @@ api("auth/firebase/config").then((config) => {
     });
     firebaseGoogleReady.catch(() => {});
     $("#googleLogin").hidden = false;
-    $("#linkGoogle").hidden = false;
-    $("#linkFirebase").hidden = false;
   }
 }).catch(() => {});
 $("#authSwitch").onclick = () => {
