@@ -1,0 +1,198 @@
+<main class="page-container">
+  <section class="page-header">
+    <div class="page-title-group">
+      <div class="page-title-row">
+        <h1>Admission Requests</h1>
+        <span class="count-badge">{{ summary().pendingCount }} Pending</span>
+      </div>
+      <p>Review student self-registration requests, approve verified accounts, or reject with a reason.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="loading()" (click)="loadAll()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </section>
+
+  <section class="mini-stats-grid">
+    <div class="mini-stat">
+      <div class="mini-stat-icon gold"><mat-icon>hourglass_top</mat-icon></div>
+      <div><div class="mini-stat-value">{{ summary().pendingCount }}</div><div class="mini-stat-label">Pending Review</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon green"><mat-icon>check_circle</mat-icon></div>
+      <div><div class="mini-stat-value">{{ summary().approvedCount }}</div><div class="mini-stat-label">Approved</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon red"><mat-icon>cancel</mat-icon></div>
+      <div><div class="mini-stat-value">{{ summary().rejectedCount }}</div><div class="mini-stat-label">Rejected</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon teal"><mat-icon>inbox</mat-icon></div>
+      <div><div class="mini-stat-value">{{ summary().totalCount }}</div><div class="mini-stat-label">Total Requests</div></div>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <mat-card class="sms-card">
+    <div class="table-toolbar">
+      <div class="toolbar-filters">
+        <mat-form-field appearance="outline" class="search-field toolbar-field">
+          <mat-label>Search requests</mat-label>
+          <mat-icon matPrefix class="prefix-icon">search</mat-icon>
+          <input
+            matInput
+            [ngModel]="searchText()"
+            (ngModelChange)="onSearchChange($event)"
+            placeholder="Name, email, username or department..."
+          />
+          @if (searchText()) {
+            <button mat-icon-button matSuffix type="button" aria-label="Clear search" (click)="onSearchChange('')">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+
+        <div class="filter-pills" role="group" aria-label="Filter by status">
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'PENDING'" (click)="onStatusChange('PENDING')">
+            Pending ({{ summary().pendingCount }})
+          </button>
+          <button type="button" class="filter-pill pass" [class.active]="statusFilter() === 'APPROVED'" (click)="onStatusChange('APPROVED')">
+            Approved ({{ summary().approvedCount }})
+          </button>
+          <button type="button" class="filter-pill fail" [class.active]="statusFilter() === 'REJECTED'" (click)="onStatusChange('REJECTED')">
+            Rejected ({{ summary().rejectedCount }})
+          </button>
+          <button type="button" class="filter-pill" [class.active]="statusFilter() === 'ALL'" (click)="onStatusChange('ALL')">
+            All ({{ summary().totalCount }})
+          </button>
+        </div>
+      </div>
+
+      <p class="record-count">
+        Showing <strong>{{ pagedRequests().length }}</strong> of {{ filteredRequests().length }}
+      </p>
+    </div>
+
+    @if (loading()) {
+      <div class="state-panel"><mat-spinner diameter="34"></mat-spinner><h3>Loading requests</h3></div>
+    } @else if (filteredRequests().length === 0) {
+      <div class="state-panel">
+        <div class="state-icon"><mat-icon>inbox</mat-icon></div>
+        <h3>No {{ statusFilter() === 'ALL' ? '' : statusFilter().toLowerCase() }} requests</h3>
+        <p>New student self-registration requests will appear here for administrator review.</p>
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table
+          mat-table
+          [dataSource]="pagedRequests()"
+          matSort
+          [matSortActive]="sortState().active"
+          [matSortDirection]="sortState().direction"
+          (matSortChange)="onSortChange($event)"
+          class="sms-table"
+        >
+          <ng-container matColumnDef="fullName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Applicant</th>
+            <td mat-cell *matCellDef="let r">
+              <div class="table-cell-primary">
+                <span class="avatar-chip">{{ getInitials(r.fullName) }}</span>
+                <div>
+                  <div>{{ r.fullName }}</div>
+                  <div class="sub-text">{{ '@' + r.username }}@if (r.studentId) { · Student #{{ r.studentId }} }</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="email">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Email</th>
+            <td mat-cell *matCellDef="let r">{{ r.email }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="department">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+            <td mat-cell *matCellDef="let r"><span class="status-pill pill-teal">{{ r.department }}</span></td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let r">
+              <span
+                class="status-pill"
+                [class.pill-warning]="r.status === 'PENDING'"
+                [class.pill-pass]="r.status === 'APPROVED'"
+                [class.pill-fail]="r.status === 'REJECTED'"
+                [matTooltip]="r.rejectionReason || ''"
+              >
+                {{ r.status }}
+              </span>
+              @if (r.rejectionReason) {
+                <div class="sub-text reason-line">{{ r.rejectionReason }}</div>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Submitted</th>
+            <td mat-cell *matCellDef="let r">{{ r.createdAt ? (r.createdAt | date:'mediumDate') : '—' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let r">
+              @if (r.status === 'PENDING') {
+                <div class="action-group">
+                  <button
+                    mat-flat-button
+                    type="button"
+                    class="sms-btn-primary compact-btn"
+                    [disabled]="actingId() === r.userId"
+                    (click)="approve(r)"
+                  >
+                    <mat-icon>check</mat-icon>
+                    Approve
+                  </button>
+                  <button
+                    mat-stroked-button
+                    type="button"
+                    class="reject-btn compact-btn"
+                    [disabled]="actingId() === r.userId"
+                    (click)="reject(r)"
+                  >
+                    Reject
+                  </button>
+                </div>
+              } @else {
+                <span class="sub-text">
+                  {{ r.reviewedBy ? 'By ' + r.reviewedBy : 'Reviewed' }}
+                </span>
+              }
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        class="sms-paginator"
+        [length]="filteredRequests().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    }
+  </mat-card>
+</main>

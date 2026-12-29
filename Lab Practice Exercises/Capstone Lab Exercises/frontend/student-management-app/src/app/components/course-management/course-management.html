@@ -1,257 +1,158 @@
-<app-navbar></app-navbar>
-
-<main class="course-page">
-
+<main class="page-container">
   <section class="page-header">
-
-    <div>
-      <h1>Course Management</h1>
-      <p>View and manage available courses.</p>
+    <div class="page-title-group">
+      <div class="page-title-row">
+        <h1>Course Management</h1>
+        <span class="count-badge">{{ courses().length }} Courses</span>
+      </div>
+      <p>{{ auth.hasRole(['ADMIN']) ? 'Add, update, sort, and browse available courses.' : 'Browse available academic courses.' }}</p>
     </div>
 
-    <button mat-stroked-button
-            [disabled]="loading()"
-            (click)="loadCourses()">
-
-      <mat-icon>refresh</mat-icon>
-      Refresh
-
-    </button>
-
+    <div class="page-actions">
+      <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="loading()" (click)="loadCourses()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
   </section>
 
-  @if (successMessage()) {
-    <div class="success">
-      {{ successMessage() }}
-    </div>
-  }
-
   @if (errorMessage()) {
-    <div class="error">
-      {{ errorMessage() }}
+    <div class="alert alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
     </div>
   }
 
   @if (auth.hasRole(['ADMIN'])) {
+    <mat-card class="sms-card form-section">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>add_circle_outline</mat-icon> Add New Course</h2>
+          <p class="sms-card-subtitle">Define a course name and duration.</p>
+        </div>
+      </div>
 
-    <mat-card class="form-card">
-
-      <h2>
-        {{ editing ? 'Edit Course' : 'Add New Course' }}
-      </h2>
-
-      <form #courseForm="ngForm"
-            (ngSubmit)="saveCourse()">
-
-        <div class="form-fields">
-
+      <form #courseForm="ngForm" (ngSubmit)="addCourse()">
+        <div class="form-grid">
           <mat-form-field appearance="outline">
-
             <mat-label>Course Name</mat-label>
-
-            <input matInput
-                   name="courseName"
-                   [(ngModel)]="course.courseName"
-                   placeholder="Enter course name"
-                   required
-                   minlength="2"
-                   maxlength="100">
-
-            <mat-icon matSuffix>menu_book</mat-icon>
-
+            <mat-icon matPrefix class="prefix-icon">menu_book</mat-icon>
+            <input matInput name="courseName" [(ngModel)]="newCourse.courseName" placeholder="e.g., Full Stack Java" required minlength="2" maxlength="100" />
+            <mat-error>Enter 2–100 characters.</mat-error>
           </mat-form-field>
 
           <mat-form-field appearance="outline">
-
             <mat-label>Duration</mat-label>
-
-            <input matInput
-                   name="duration"
-                   [(ngModel)]="course.duration"
-                   placeholder="Example: 3 Months"
-                   required>
-
-            <mat-icon matSuffix>schedule</mat-icon>
-
+            <mat-icon matPrefix class="prefix-icon">schedule</mat-icon>
+            <input matInput name="duration" [(ngModel)]="newCourse.duration" placeholder="e.g., 3 Months" required />
+            <mat-error>Duration is required.</mat-error>
           </mat-form-field>
-
         </div>
 
-        <div class="buttons">
-
-          <button mat-flat-button
-                  type="submit"
-                  [disabled]="saving() || courseForm.invalid">
-
-            <mat-icon>
-              {{ editing ? 'save' : 'add' }}
-            </mat-icon>
-
-            {{ saving()
-                ? 'Saving...'
-                : editing
-                  ? 'Update Course'
-                  : 'Add Course' }}
-
+        <div class="form-actions">
+          <button mat-flat-button type="submit" class="sms-btn-primary" [disabled]="saving() || courseForm.invalid">
+            <mat-icon>add</mat-icon>
+            {{ saving() ? 'Adding...' : 'Add Course' }}
           </button>
-
-          <button mat-stroked-button
-                  type="button"
-                  [disabled]="saving()"
-                  (click)="resetForm()">
-
-            {{ editing ? 'Cancel' : 'Reset' }}
-
+          <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="saving()" (click)="courseForm.resetForm()">
+            Reset
           </button>
-
         </div>
-
       </form>
-
     </mat-card>
-
   }
 
-  <mat-card class="table-card">
+  <mat-card class="sms-card">
+    <div class="table-toolbar">
+      <mat-form-field appearance="outline" class="search-field toolbar-field">
+        <mat-label>Search courses</mat-label>
+        <mat-icon matPrefix class="prefix-icon">search</mat-icon>
+        <input matInput [ngModel]="searchText()" (ngModelChange)="onSearchChange($event)" placeholder="Name, duration or ID..." />
+        @if (searchText()) {
+          <button mat-icon-button matSuffix type="button" aria-label="Clear search" (click)="onSearchChange('')">
+            <mat-icon>close</mat-icon>
+          </button>
+        }
+      </mat-form-field>
 
-    <h2>Available Courses</h2>
-
-    <mat-form-field appearance="outline"
-                    class="search">
-
-      <mat-label>Search Courses</mat-label>
-
-      <input matInput
-             [ngModel]="searchText()"
-             (ngModelChange)="searchText.set($event)"
-             placeholder="Search name, duration or ID">
-
-      <mat-icon matSuffix>search</mat-icon>
-
-    </mat-form-field>
-
-    <p class="record-count">
-
-      Showing {{ filteredCourses().length }}
-      of {{ courses().length }} courses
-
-    </p>
+      <p class="record-count">
+        Showing <strong>{{ pagedCourses().length }}</strong> of {{ filteredCourses().length }}
+      </p>
+    </div>
 
     @if (loading()) {
-
-      <p class="empty">Loading courses...</p>
-
+      <div class="state-panel"><mat-spinner diameter="34"></mat-spinner><h3>Loading courses</h3></div>
+    } @else if (filteredCourses().length === 0) {
+      <div class="state-panel">
+        <div class="state-icon"><mat-icon>menu_book</mat-icon></div>
+        <h3>No courses found</h3>
+        <p>{{ searchText() ? 'Try another search term.' : 'No courses have been created yet.' }}</p>
+      </div>
     } @else {
-
       <div class="table-wrapper">
-
-        <table mat-table
-               [dataSource]="filteredCourses()">
-
+        <table
+          mat-table
+          [dataSource]="pagedCourses()"
+          matSort
+          [matSortActive]="sortState().active"
+          [matSortDirection]="sortState().direction"
+          (matSortChange)="onSortChange($event)"
+          class="sms-table"
+        >
           <ng-container matColumnDef="courseId">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Course ID
-            </th>
-
-            <td mat-cell *matCellDef="let item">
-              {{ item.courseId }}
-            </td>
-
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Course ID</th>
+            <td mat-cell *matCellDef="let item"><span class="id-chip">#{{ item.courseId }}</span></td>
           </ng-container>
 
           <ng-container matColumnDef="courseName">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Course Name
-            </th>
-
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Course Name</th>
             <td mat-cell *matCellDef="let item">
-              {{ item.courseName }}
+              <div class="table-cell-primary">
+                <span class="course-icon-tile"><mat-icon>auto_stories</mat-icon></span>
+                <span>{{ item.courseName }}</span>
+              </div>
             </td>
-
           </ng-container>
 
           <ng-container matColumnDef="duration">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Duration
-            </th>
-
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Duration</th>
             <td mat-cell *matCellDef="let item">
-
-              <span class="duration">
-                {{ item.duration }}
-              </span>
-
+              <span class="status-pill pill-primary"><mat-icon>schedule</mat-icon>{{ item.duration }}</span>
             </td>
-
           </ng-container>
 
           <ng-container matColumnDef="actions">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Actions
-            </th>
-
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let item">
-
               @if (auth.hasRole(['ADMIN'])) {
-
-                <button mat-icon-button
-                        class="edit-button"
-                        title="Edit Course"
-                        aria-label="Edit course"
-                        [disabled]="saving()"
-                        (click)="editCourse(item)">
-
-                  <mat-icon>edit</mat-icon>
-
-                </button>
-
-                <button mat-icon-button
-                        class="delete-button"
-                        title="Delete Course"
-                        aria-label="Delete course"
-                        [disabled]="saving()"
-                        (click)="deleteCourse(item)">
-
-                  <mat-icon>delete</mat-icon>
-
-                </button>
-
+                <div class="action-group">
+                  <button mat-icon-button type="button" class="btn-icon-edit" matTooltip="Edit course" [disabled]="saving()" (click)="editCourse(item)">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" class="btn-icon-delete" matTooltip="Delete course" [disabled]="saving()" (click)="deleteCourse(item)">
+                    <mat-icon>delete_outline</mat-icon>
+                  </button>
+                </div>
               } @else {
-
-                <span>View Only</span>
-
+                <span class="status-pill pill-neutral"><mat-icon>visibility</mat-icon>View Only</span>
               }
-
             </td>
-
           </ng-container>
 
-          <tr mat-header-row
-              *matHeaderRowDef="displayedColumns">
-          </tr>
-
-          <tr mat-row
-              *matRowDef="let row; columns: displayedColumns">
-          </tr>
-
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
         </table>
-
       </div>
 
-      @if (filteredCourses().length === 0) {
-        <p class="empty">No courses found.</p>
-      }
-
+      <mat-paginator
+        class="sms-paginator"
+        [length]="filteredCourses().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
     }
-
   </mat-card>
-
-  <footer>
-    Wipro TalentNext | Capstone Project
-  </footer>
-
 </main>

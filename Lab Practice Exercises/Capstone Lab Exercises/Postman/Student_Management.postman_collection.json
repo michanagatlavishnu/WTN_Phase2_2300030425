@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Student Management System - Capstone",
+    "name": "CampusCore - Student Management System (Capstone)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -42,6 +42,10 @@
     },
     {
       "key": "testCourseId",
+      "value": ""
+    },
+    {
+      "key": "requestId",
       "value": ""
     },
     {
@@ -182,6 +186,166 @@
               }
             }
           ]
+        },
+        {
+          "name": "Student Self-Registration (Public)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register-student",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Test Self Student\",\n  \"email\": \"self.{{$timestamp}}@university.edu\",\n  \"department\": \"CSE\",\n  \"username\": \"self.{{$timestamp}}\",\n  \"password\": \"StrongPass123\",\n  \"confirmPassword\": \"StrongPass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 && pm.response.json().requestId) {",
+                  "  pm.collectionVariables.set(\"requestId\", String(pm.response.json().requestId));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Admission Requests (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/admission-requests?status=PENDING"
+          }
+        },
+        {
+          "name": "Get Admission Summary (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/admission-requests/summary"
+          }
+        },
+        {
+          "name": "Approve Admission Request (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/admission-requests/{{requestId}}/approve"
+          }
+        },
+        {
+          "name": "Reject Admission Request (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/admission-requests/{{requestId}}/reject",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Incomplete enrollment details\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Provision Student Login Account (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/student-accounts",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": {{testStudentId}},\n  \"username\": \"student.{{$timestamp}}\",\n  \"password\": \"StrongPass123\",\n  \"confirmPassword\": \"StrongPass123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Get Active Linked Student IDs (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/student-accounts/student-ids"
+          }
+        },
+        {
+          "name": "Change Password (Authenticated)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/change-password",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"{{demo_password}}\",\n  \"newPassword\": \"NewStrongPass1\",\n  \"confirmNewPassword\": \"NewStrongPass1\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{student_token}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "List Faculty (Admin)",
+          "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/auth/faculty" }
+        },
+        {
+          "name": "Create Faculty (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/faculty",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Dr. Kavita Rao\",\n  \"email\": \"faculty.{{$timestamp}}@university.edu\",\n  \"mobileNumber\": \"+91 9876543210\",\n  \"department\": \"CSE\",\n  \"designation\": \"Professor\",\n  \"username\": \"faculty.{{$timestamp}}\",\n  \"temporaryPassword\": \"TempPass123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            }
+          }
+        },
+        {
+          "name": "Get My Faculty Profile (Faculty)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/faculty/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{faculty_token}}", "type": "string" }]
+            }
+          }
         }
       ]
     },
@@ -202,6 +366,55 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/students/{{studentId}}"
+          }
+        },
+        {
+          "name": "Get Student by Email (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/by-email?email=sample@example.com"
+          }
+        },
+        {
+          "name": "Get My Profile (Student)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/me",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{student_token}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Update My Profile (Student)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/students/me",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentName\": \"Sample Student\",\n  \"mobileNumber\": \"+91 9876543210\",\n  \"city\": \"Hyderabad\",\n  \"aboutMe\": \"Computer Science student.\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{student_token}}", "type": "string" }]
+            }
+          }
+        },
+        {
+          "name": "Delete My Photo (Student)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/students/me/photo",
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{student_token}}", "type": "string" }]
+            }
           }
         },
         {

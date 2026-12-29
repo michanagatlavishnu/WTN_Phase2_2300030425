@@ -1,0 +1,22 @@
+.faculty-hero{background:var(--bg-card)!important;border:1px solid var(--border-subtle)!important;border-radius:var(--radius-lg)!important;overflow:hidden;margin-bottom:18px;padding:0!important}
+.hero-accent{height:58px;background:#064e3b;border-bottom:3px solid #d4a853}
+.hero-body{display:flex;align-items:flex-start;gap:20px;padding:0 24px 22px;margin-top:-32px}
+.hero-avatar{width:76px;height:76px;border-radius:16px;background:#059669;color:#fff;border:4px solid var(--bg-card);outline:2px solid #d4a853;font:700 26px 'Plus Jakarta Sans',Inter,sans-serif;display:grid;place-items:center;flex-shrink:0}
+.hero-main{padding-top:40px;min-width:0}
+.hero-badges{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.hero-main h2{margin:0 0 2px;font-size:22px;font-weight:700}
+.hero-sub{margin:0;color:var(--text-muted);font-size:13.5px}
+.info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.detail-list{margin:0;display:flex;flex-direction:column}
+.detail-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--border-subtle);font-size:13.5px}
+.detail-row:last-child{border-bottom:0}
+.detail-row dt{color:var(--text-muted);font-weight:500}
+.detail-row dd{margin:0;font-weight:600;color:var(--text-primary);overflow-wrap:anywhere}
+.edit-stack{display:flex;flex-direction:column;gap:8px}
+.edit-actions{display:flex;gap:10px}
+.compact-btn{min-height:34px!important;height:34px!important;font-size:12.5px!important;padding:0 12px!important}
+.pwd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.pwd-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;flex-wrap:wrap}
+.pwd-note{font-size:12.5px;color:var(--text-muted)}
+@media (max-width:960px){.info-grid{grid-template-columns:1fr}}
+@media (max-width:640px){.hero-body{flex-direction:column;align-items:center;text-align:center}.hero-main{padding-top:4px}.hero-badges{justify-content:center}}

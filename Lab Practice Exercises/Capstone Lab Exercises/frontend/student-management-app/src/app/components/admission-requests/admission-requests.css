@@ -1,0 +1,10 @@
+.filter-pills{display:inline-flex;gap:6px;flex-wrap:wrap}
+.filter-pill{padding:6px 12px;border-radius:var(--radius-full);border:1px solid var(--border-subtle);background:var(--bg-card);color:var(--text-secondary);font-size:12px;font-weight:600;cursor:pointer}
+.filter-pill.active{background:var(--emerald-deep);border-color:var(--emerald-deep);color:#fff}
+.filter-pill.pass.active{background:var(--primary);border-color:var(--primary);color:#fff}
+.filter-pill.fail.active{background:var(--error);border-color:var(--error);color:#fff}
+.sub-text{font-size:12px;font-weight:400;color:var(--text-muted)}
+.reason-line{max-width:220px;margin-top:3px}
+.compact-btn{min-height:34px!important;height:34px!important;font-size:12.5px!important;padding:0 12px!important}
+.reject-btn{border-color:var(--error-border)!important;color:var(--error-text)!important;background:var(--bg-card)!important;border-radius:8px!important;font-weight:600!important}
+.reject-btn:hover:not([disabled]){background:var(--error-soft)!important}

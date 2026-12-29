@@ -1,78 +1,198 @@
-<mat-toolbar class="navbar">
+<div class="app-shell" [class.sidebar-collapsed]="sidebarCollapsed()" [class.mobile-open]="mobileMenuOpen()">
+  @if (mobileMenuOpen()) {
+    <div class="sidebar-backdrop" (click)="closeMobileMenu()"></div>
+  }
 
-  <div class="brand">
-    <mat-icon>school</mat-icon>
-    <span>Student Management System</span>
-  </div>
-
-  <span class="spacer"></span>
-
-  <div class="user-info">
-    <mat-icon>account_circle</mat-icon>
-
-    <div>
-      <div class="username">
-        {{ auth.getUsername() }}
-      </div>
-
-      <div class="role">
-        {{ auth.getRole() }}
-      </div>
+  <!-- Deep Emerald University Sidebar -->
+  <aside class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <div class="brand-logo"><mat-icon>school</mat-icon></div>
+      @if (!sidebarCollapsed()) {
+        <div class="brand-text">
+          <span class="brand-name">CampusCore</span>
+          <span class="brand-sub">Student Management System</span>
+        </div>
+      }
+      <button type="button" class="mobile-close-btn" aria-label="Close menu" (click)="closeMobileMenu()">
+        <mat-icon>close</mat-icon>
+      </button>
     </div>
+
+    <nav class="sidebar-nav">
+      @for (group of groupedNav(); track group.section) {
+        <div class="nav-group">
+          @if (!sidebarCollapsed()) {
+            <div class="nav-section-label">{{ group.section }}</div>
+          } @else {
+            <div class="nav-section-divider"></div>
+          }
+          @for (item of group.items; track item.route) {
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              [matTooltip]="sidebarCollapsed() ? item.label : ''"
+              matTooltipPosition="right"
+              (click)="closeMobileMenu()"
+            >
+              <mat-icon class="nav-icon">{{ item.icon }}</mat-icon>
+              @if (!sidebarCollapsed()) {
+                <span>{{ item.label }}</span>
+              }
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <button
+        type="button"
+        class="collapse-btn"
+        [attr.aria-label]="sidebarCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+        (click)="toggleSidebar()"
+      >
+        <mat-icon>{{ sidebarCollapsed() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
+        @if (!sidebarCollapsed()) { <span>Collapse Sidebar</span> }
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button mat-icon-button type="button" class="menu-toggle-mobile" aria-label="Open menu" (click)="toggleMobileMenu()">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <button mat-icon-button type="button" class="menu-toggle-desktop" aria-label="Toggle sidebar" (click)="toggleSidebar()">
+          <mat-icon>{{ sidebarCollapsed() ? 'menu_open' : 'menu' }}</mat-icon>
+        </button>
+
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a routerLink="/dashboard" class="crumb-link">CampusCore</a>
+          <mat-icon class="crumb-sep">chevron_right</mat-icon>
+          <span class="crumb-section">{{ breadcrumb().section }}</span>
+          <mat-icon class="crumb-sep">chevron_right</mat-icon>
+          <span class="crumb-current">{{ breadcrumb().title }}</span>
+        </nav>
+      </div>
+
+      <div class="topbar-right">
+        <button
+          mat-icon-button
+          type="button"
+          class="icon-action-btn"
+          [matTooltip]="themeService.isDark() ? 'Light mode' : 'Dark mode'"
+          aria-label="Toggle theme"
+          (click)="themeService.toggleTheme()"
+        >
+          <mat-icon>{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        </button>
+
+        <!-- Campus Updates Bell (Admin & Faculty) -->
+        @if (canViewNotifications()) {
+          <button
+            mat-icon-button
+            type="button"
+            class="icon-action-btn"
+            aria-label="Campus updates"
+            matTooltip="Campus updates"
+            [matMenuTriggerFor]="notifMenu"
+            (click)="loadNotifications(true); markNotificationsRead()"
+          >
+            <mat-icon
+              [matBadge]="unreadCount() > 0 ? unreadCount() : null"
+              matBadgeColor="warn"
+              matBadgeSize="small"
+            >
+              notifications_none
+            </mat-icon>
+          </button>
+
+          <mat-menu #notifMenu="matMenu" class="notification-menu" xPosition="before">
+            <div class="notif-panel" (click)="$event.stopPropagation()">
+              <div class="notif-header">
+                <div>
+                  <strong>Campus Updates</strong>
+                  <span class="notif-sub">Refreshes automatically</span>
+                </div>
+                <button
+                  mat-icon-button
+                  type="button"
+                  aria-label="Refresh updates"
+                  (click)="loadNotifications()"
+                >
+                  <mat-icon [class.spin]="notifLoading()">refresh</mat-icon>
+                </button>
+              </div>
+
+              @if (notifLoading() && notifications().length === 0) {
+                <div class="notif-empty">
+                  <mat-spinner diameter="24"></mat-spinner>
+                  <span>Loading updates...</span>
+                </div>
+              } @else if (notifUnavailable()) {
+                <div class="notif-empty">
+                  <mat-icon>cloud_off</mat-icon>
+                  <span>Updates are temporarily unavailable.</span>
+                </div>
+              } @else if (notifications().length === 0) {
+                <div class="notif-empty">
+                  <mat-icon>notifications_paused</mat-icon>
+                  <span>No campus updates yet.</span>
+                </div>
+              } @else {
+                <div class="notif-list">
+                  @for (n of notifications().slice(0, 12); track n.notificationId) {
+                    <div class="notif-item">
+                      <div class="notif-item-top">
+                        <span class="notif-event">{{ n.eventType }}</span>
+                        @if (n.createdAt) {
+                          <span class="notif-time">{{ n.createdAt | date:'short' }}</span>
+                        }
+                      </div>
+                      <div class="notif-msg">
+                        {{ n.message || (n.studentName + (n.department ? ' (' + n.department + ')' : '')) }}
+                      </div>
+                      <div class="notif-meta">
+                        Student #{{ n.studentId }} · {{ n.studentName }}
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          </mat-menu>
+        }
+
+        <div class="user-profile-chip">
+          <div class="topbar-avatar">
+            @if (auth.hasRole(['STUDENT']) && studentService.myPhotoUrl(); as photoUrl) {
+              <img [src]="photoUrl" alt="Profile photo" />
+            } @else {
+              {{ userInitials() }}
+            }
+          </div>
+          <div class="topbar-user-meta">
+            <span class="topbar-username">{{ (auth.hasRole(['STUDENT']) && studentService.myDisplayName()) ? studentService.myDisplayName() : ((auth.hasRole(['FACULTY']) && auth.myFacultyName()) ? auth.myFacultyName() : auth.getUsername()) }}</span>
+            <span class="role-tag" [class]="'role-' + (auth.getRole()?.toLowerCase() ?? 'student')">
+              {{ auth.getRole() }}
+            </span>
+          </div>
+        </div>
+
+        <button mat-stroked-button type="button" class="logout-btn" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          <span class="logout-label">Logout</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace-content">
+      <ng-content></ng-content>
+    </div>
+
+    <app-footer></app-footer>
   </div>
-
-  <button mat-button class="logout"
-          (click)="logout()">
-    <mat-icon>logout</mat-icon>
-    Logout
-  </button>
-
-</mat-toolbar>
-
-<nav class="navigation">
-
-  <a mat-button routerLink="/dashboard"
-     routerLinkActive="active">
-    <mat-icon>dashboard</mat-icon>
-    Dashboard
-  </a>
-
-  @if (auth.hasRole(['ADMIN'])) {
-    <a mat-button routerLink="/student-registration"
-       routerLinkActive="active">
-      <mat-icon>person_add</mat-icon>
-      Registration
-    </a>
-  }
-
-  @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
-    <a mat-button routerLink="/students"
-       routerLinkActive="active">
-      <mat-icon>groups</mat-icon>
-      Students
-    </a>
-  }
-
-  <a mat-button routerLink="/courses"
-     routerLinkActive="active">
-    <mat-icon>menu_book</mat-icon>
-    Courses
-  </a>
-
-  @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
-    <a mat-button routerLink="/marks"
-       routerLinkActive="active">
-      <mat-icon>assignment</mat-icon>
-      Marks
-    </a>
-  }
-
-  @if (auth.hasRole(['STUDENT'])) {
-    <a mat-button routerLink="/student-profile"
-       routerLinkActive="active">
-      <mat-icon>person</mat-icon>
-      My Profile
-    </a>
-  }
-
-</nav>
+</div>

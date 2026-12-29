@@ -1,0 +1,234 @@
+# CampusCore – Student Management System
+# Render Blueprint Specification (Monorepo: Lab Practice Exercises/Capstone Lab Exercises)
+#
+# IMPORTANT COST & FREE-TIER NOTICE (Verified Dec 2026):
+# A complete 6-microservice deployment is NOT possible on Render's Free Tier because:
+#   1. All free web services share a single 750 hours/month pool (6 services = ~4,464 hrs/mo).
+#   2. Private Services (`type: pserv`) and internal networking require PAID plans ($7/mo+ each).
+#   3. Free services have 512 MB RAM / 0.1 CPU and sleep after 15 min idle (~60s cold boot).
+#
+# Therefore this Blueprint uses `plan: starter` ($7/mo per backend service; DO NOT APPLY unless
+# you explicitly approve billing — see Documentation/Render_Deployment_Guide.md for exact costs
+# and the genuinely ₹0 Oracle Cloud Always Free alternative).
+#
+# Monorepo note: In Render Dashboard -> Blueprints, set Blueprint Path to:
+#   Lab Practice Exercises/Capstone Lab Exercises/render.yaml
+# (or update rootDir prefixes if Render resolves paths relative to repo root).
+
+services:
+  # ---------------------------------------------------------------------------
+  # 1. Public Edge: Angular SPA + Same-Origin Nginx Reverse Proxy
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: campuscore-frontend
+    runtime: docker
+    plan: free
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/frontend/student-management-app
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /healthz
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: API_GATEWAY_URL
+        fromService:
+          type: pserv
+          name: campuscore-api-gateway
+          property: hostport
+        # NOTE: If Render returns host:port without scheme, prepend http:// manually in Dashboard
+        # or switch campuscore-api-gateway to `type: web` with https:// URL.
+
+  # ---------------------------------------------------------------------------
+  # 2. API Gateway (Private if fronted by campuscore-frontend Nginx proxy)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-api-gateway
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/api-gateway/capstone-api-gateway
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: EUREKA_URL
+        value: http://campuscore-eureka:8761/eureka/
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+  # ---------------------------------------------------------------------------
+  # 3. Eureka Discovery Server (Strictly Private)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-eureka
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/eureka-server/capstone-eureka-server
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8761"
+      - key: EUREKA_HOSTNAME
+        value: campuscore-eureka
+      - key: EUREKA_SELF_PRESERVATION
+        value: "true"
+
+  # ---------------------------------------------------------------------------
+  # 4. Auth Service (Strictly Private)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-auth-service
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/auth-service/capstone-auth-service
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8084"
+      - key: EUREKA_URL
+        value: http://campuscore-eureka:8761/eureka/
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: AUTH_DB_NAME
+        value: capstone_authdb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DDL_AUTO
+        value: update
+      - key: SHOW_SQL
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "3600000"
+      - key: SEED_ENABLED
+        value: "false"
+      - key: DEMO_PASSWORD
+        value: ""
+
+  # ---------------------------------------------------------------------------
+  # 5. Student Service (Strictly Private)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-student-service
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/student-service/capstone-student-service
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: EUREKA_URL
+        value: http://campuscore-eureka:8761/eureka/
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: STUDENT_DB_NAME
+        value: capstone_studentdb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DDL_AUTO
+        value: update
+      - key: SHOW_SQL
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: PLAIN
+      - key: KAFKA_SASL_JAAS_CONFIG
+        sync: false
+      - key: KAFKA_STUDENT_TOPIC
+        value: student-registration-topic
+
+  # ---------------------------------------------------------------------------
+  # 6. Course Service (Strictly Private)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-course-service
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/course-service/capstone-course-service
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8082"
+      - key: EUREKA_URL
+        value: http://campuscore-eureka:8761/eureka/
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: COURSE_DB_NAME
+        value: capstone_coursedb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DDL_AUTO
+        value: update
+      - key: SHOW_SQL
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+
+  # ---------------------------------------------------------------------------
+  # 7. Marks Service (Strictly Private)
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: campuscore-marks-service
+    runtime: docker
+    plan: starter
+    rootDir: Lab Practice Exercises/Capstone Lab Exercises/marks-service/capstone-marks-service
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: PORT
+        value: "8083"
+      - key: EUREKA_URL
+        value: http://campuscore-eureka:8761/eureka/
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: MARKS_DB_NAME
+        value: capstone_marksdb
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL
+        value: "true"
+      - key: DDL_AUTO
+        value: update
+      - key: SHOW_SQL
+        value: "false"
+      - key: JWT_SECRET
+        sync: false
+      - key: KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: KAFKA_SECURITY_PROTOCOL
+        value: SASL_SSL
+      - key: KAFKA_SASL_MECHANISM
+        value: PLAIN
+      - key: KAFKA_SASL_JAAS_CONFIG
+        sync: false
+      - key: KAFKA_CONSUMER_GROUP
+        value: capstone-marks-notification-group
+      - key: KAFKA_STUDENT_TOPIC
+        value: student-registration-topic

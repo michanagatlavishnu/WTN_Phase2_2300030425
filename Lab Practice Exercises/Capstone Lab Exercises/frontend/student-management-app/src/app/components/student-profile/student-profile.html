@@ -1,208 +1,320 @@
-<app-navbar></app-navbar>
+<main class="page-container profile-container">
+  <!-- Print-only Report Header -->
+  @if (profile(); as printStudent) {
+    <div class="print-only-header">
+      <div class="print-brand">
+        <strong>CampusCore</strong> — Student Management System
+      </div>
+      <h2>Student Academic Report</h2>
+      <p class="print-disclaimer">Unofficial Academic Summary · For informational use only</p>
+      <div class="print-meta">
+        <span><strong>Student:</strong> {{ printStudent.studentName }}</span>
+        <span><strong>ID:</strong> #{{ printStudent.studentId }}</span>
+        <span><strong>Department:</strong> {{ printStudent.department }}</span>
+        <span><strong>Report Date:</strong> {{ reportDate | date:'mediumDate' }}</span>
+      </div>
+    </div>
+  }
 
-<main class="profile-page">
-
-  <section class="page-header">
-
-    <div>
-      <h1>My Student Profile</h1>
-      <p>View your personal details and academic performance.</p>
+  <section class="page-header no-print">
+    <div class="page-title-group">
+      <h1>My Profile</h1>
+      <p>Personal details, academic standing, and account security.</p>
     </div>
 
-    <button mat-stroked-button
-            [disabled]="loading()"
-            (click)="loadProfile()">
-
-      <mat-icon>refresh</mat-icon>
-      Refresh
-
-    </button>
-
+    <div class="page-actions">
+      <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="loading()" (click)="loadProfile()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
+      @if (profile()) {
+        <button mat-stroked-button type="button" class="sms-btn-outline" (click)="printReport()">
+          <mat-icon>print</mat-icon>
+          Print Report
+        </button>
+        <button mat-flat-button type="button" class="sms-btn-primary" [disabled]="savingProfile()" (click)="openEditDialog()">
+          <mat-icon>edit</mat-icon>
+          Edit Profile
+        </button>
+      }
+    </div>
   </section>
 
   @if (errorMessage()) {
-
-    <div class="error">
-      {{ errorMessage() }}
+    <div class="alert alert-error no-print" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
     </div>
-
   }
 
   @if (loading()) {
-
-    <p class="empty">Loading your profile...</p>
-
-  } @else if (student(); as profile) {
-
-    <mat-card class="profile-card">
-
-      <div class="avatar">
-        <mat-icon>person</mat-icon>
+    <mat-card class="sms-card">
+      <div class="state-panel"><mat-spinner diameter="36"></mat-spinner><h3>Loading your profile</h3></div>
+    </mat-card>
+  } @else if (profile(); as p) {
+    <!-- 1. Profile Hero with Photo or Initials -->
+    <mat-card class="profile-hero no-print">
+      <div class="hero-accent">
+        <span class="hero-crest-label"><mat-icon>school</mat-icon> CampusCore · Student Portal</span>
       </div>
-
-      <div class="profile-info">
-
-        <h2>{{ profile.studentName }}</h2>
-
-        <span class="role">STUDENT</span>
-
-        <div class="details">
-
-          <p>
-            <strong>Student ID:</strong>
-            {{ profile.studentId }}
-          </p>
-
-          <p>
-            <strong>Email:</strong>
-            {{ profile.email }}
-          </p>
-
-          <p>
-            <strong>Department:</strong>
-            {{ profile.department }}
-          </p>
-
+      <div class="hero-body">
+        <div class="avatar-stack">
+          <div class="hero-avatar" [class.has-img]="studentService.myPhotoUrl()">
+            @if (studentService.myPhotoUrl(); as photoUrl) {
+              <img [src]="photoUrl" [alt]="p.studentName + ' profile photo'" />
+            } @else {
+              {{ getInitials(p.studentName) }}
+            }
+          </div>
+          <input #photoInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhotoSelected($event)" />
+          <div class="photo-actions">
+            <button mat-stroked-button type="button" class="photo-btn" [disabled]="uploadingPhoto()" (click)="triggerPhotoUpload()">
+              <mat-icon>{{ uploadingPhoto() ? 'hourglass_top' : 'photo_camera' }}</mat-icon>
+              {{ p.hasProfilePhoto ? 'Replace' : 'Upload' }}
+            </button>
+            @if (p.hasProfilePhoto) {
+              <button mat-button type="button" class="photo-remove-btn" [disabled]="uploadingPhoto()" (click)="removePhoto()">
+                Remove
+              </button>
+            }
+          </div>
+          <span class="photo-hint">JPEG, PNG or WebP · max 2 MB</span>
         </div>
 
-      </div>
+        <div class="hero-main">
+          <div class="hero-badges">
+            <span class="status-pill pill-gold">STUDENT</span>
+            <span class="status-pill pill-teal">{{ p.department }}</span>
+            <span class="status-pill pill-primary">ID #{{ p.studentId }}</span>
+          </div>
+          <h2>{{ p.studentName }}</h2>
+          @if (p.aboutMe) {
+            <p class="hero-bio">{{ p.aboutMe }}</p>
+          }
 
+          @if (completion().percentage < 100) {
+            <div class="completion-bar-box">
+              <div class="completion-top">
+                <span>Profile completion: <strong>{{ completion().percentage }}%</strong> (optional details)</span>
+                <button mat-button type="button" class="complete-link" (click)="openEditDialog()">Complete profile</button>
+              </div>
+              <div class="progress-track wide">
+                <div class="progress-fill excellent" [style.width.%]="completion().percentage"></div>
+              </div>
+            </div>
+          } @else {
+            <div class="completion-complete">
+              <mat-icon>check_circle</mat-icon>
+              <span>Profile complete (100%)</span>
+            </div>
+          }
+        </div>
+      </div>
     </mat-card>
 
-    <section class="stats-grid">
+    <!-- 2. Personal/Contact & Official Academic Information -->
+    <section class="info-grid no-print">
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <div>
+            <h2 class="sms-card-title"><mat-icon>person</mat-icon> Personal &amp; Contact Information</h2>
+            <p class="sms-card-subtitle">Optional personal details you can update anytime.</p>
+          </div>
+          <button mat-stroked-button type="button" class="sms-btn-outline compact-btn" (click)="openEditDialog()">
+            <mat-icon>edit</mat-icon>
+            Edit
+          </button>
+        </div>
 
-      <mat-card class="stat-card blue">
-
-        <mat-icon>menu_book</mat-icon>
-
-        <h2>{{ totalSubjects() }}</h2>
-
-        <p>Evaluated Subjects</p>
-
+        <dl class="detail-list">
+          <div class="detail-row"><dt>Full Name</dt><dd>{{ p.studentName }}</dd></div>
+          <div class="detail-row"><dt>Mobile Number</dt><dd>{{ p.mobileNumber || 'Not provided' }}</dd></div>
+          <div class="detail-row"><dt>Date of Birth</dt><dd>{{ p.dateOfBirth ? (p.dateOfBirth | date:'mediumDate') : 'Not provided' }}</dd></div>
+          <div class="detail-row"><dt>City</dt><dd>{{ p.city || 'Not provided' }}</dd></div>
+          <div class="detail-row"><dt>Address</dt><dd>{{ p.address || 'Not provided' }}</dd></div>
+          <div class="detail-row"><dt>About Me</dt><dd>{{ p.aboutMe || 'Not provided' }}</dd></div>
+        </dl>
       </mat-card>
 
-      <mat-card class="stat-card purple">
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <div>
+            <h2 class="sms-card-title"><mat-icon>school</mat-icon> Official Academic Information</h2>
+            <p class="sms-card-subtitle">Read-only fields managed by university administration.</p>
+          </div>
+          <span class="status-pill pill-neutral"><mat-icon>lock</mat-icon> Read-only</span>
+        </div>
 
-        <mat-icon>analytics</mat-icon>
-
-        <h2>
-          {{ totalSubjects() > 0
-              ? (averageMarks() | number:'1.1-2') + '%'
-              : 'N/A' }}
-        </h2>
-
-        <p>Average Marks</p>
-
+        <dl class="detail-list">
+          <div class="detail-row"><dt>Student ID</dt><dd>#{{ p.studentId }}</dd></div>
+          <div class="detail-row"><dt>Registered Email</dt><dd>{{ p.email }}</dd></div>
+          <div class="detail-row"><dt>Department</dt><dd>{{ p.department }}</dd></div>
+          <div class="detail-row"><dt>Username</dt><dd>{{ auth.getUsername() }}</dd></div>
+          <div class="detail-row"><dt>Account Role</dt><dd>{{ auth.getRole() }}</dd></div>
+          <div class="detail-row"><dt>Account Status</dt><dd><span class="status-pill pill-pass">APPROVED</span></dd></div>
+        </dl>
       </mat-card>
-
-      <mat-card class="stat-card green">
-
-        <mat-icon>check_circle</mat-icon>
-
-        <h2>{{ passedSubjects() }}</h2>
-
-        <p>Passed Subjects</p>
-
-      </mat-card>
-
-      <mat-card class="stat-card red">
-
-        <mat-icon>cancel</mat-icon>
-
-        <h2>{{ failedSubjects() }}</h2>
-
-        <p>Failed Subjects</p>
-
-      </mat-card>
-
     </section>
 
-    <mat-card class="table-card">
+    <!-- 3. Academic Performance Stats (shown in screen & print) -->
+    <section class="mini-stats-grid">
+      <div class="mini-stat">
+        <div class="mini-stat-icon teal"><mat-icon>menu_book</mat-icon></div>
+        <div><div class="mini-stat-value">{{ totalSubjects() }}</div><div class="mini-stat-label">Evaluated Subjects</div></div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-icon primary"><mat-icon>analytics</mat-icon></div>
+        <div>
+          <div class="mini-stat-value">{{ totalSubjects() > 0 ? (averageMarks() | number:'1.1-2') + '%' : 'N/A' }}</div>
+          <div class="mini-stat-label">Average Marks</div>
+        </div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-icon green"><mat-icon>workspace_premium</mat-icon></div>
+        <div><div class="mini-stat-value">{{ passedSubjects() }}</div><div class="mini-stat-label">Passed Subjects</div></div>
+      </div>
+      <div class="mini-stat">
+        <div class="mini-stat-icon red"><mat-icon>cancel</mat-icon></div>
+        <div><div class="mini-stat-value">{{ failedSubjects() }}</div><div class="mini-stat-label">Below Passing</div></div>
+      </div>
+    </section>
 
-      <h2>My Academic Results</h2>
-
-      <div class="table-wrapper">
-
-        <table mat-table [dataSource]="marksList()">
-
-          <ng-container matColumnDef="courseName">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Course Name
-            </th>
-
-            <td mat-cell *matCellDef="let item">
-              {{ getCourseName(item.courseId) }}
-            </td>
-
-          </ng-container>
-
-          <ng-container matColumnDef="marks">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Marks
-            </th>
-
-            <td mat-cell *matCellDef="let item">
-
-              <strong>{{ item.marks }}/100</strong>
-
-              <div class="progress-track">
-
-                <div class="progress-fill"
-                     [style.width.%]="item.marks">
-                </div>
-
-              </div>
-
-            </td>
-
-          </ng-container>
-
-          <ng-container matColumnDef="result">
-
-            <th mat-header-cell *matHeaderCellDef>
-              Result
-            </th>
-
-            <td mat-cell *matCellDef="let item">
-
-              <span [class]="item.marks >= 35 ? 'pass' : 'fail'">
-
-                {{ getResult(item.marks) }}
-
-              </span>
-
-            </td>
-
-          </ng-container>
-
-          <tr mat-header-row
-              *matHeaderRowDef="displayedColumns">
-          </tr>
-
-          <tr mat-row
-              *matRowDef="let row; columns: displayedColumns">
-          </tr>
-
-        </table>
-
+    <!-- 4. Course-wise Results Table (shown in screen & print) -->
+    <mat-card class="sms-card section-gap">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>assignment</mat-icon> Academic Results</h2>
+          <p class="sms-card-subtitle">Published course marks and pass/fail standing (passing score: 35).</p>
+        </div>
+        @if (totalSubjects() > 0) {
+          <span class="status-pill" [class]="failedSubjects() === 0 ? 'pill-pass' : 'pill-warning'">
+            {{ failedSubjects() === 0 ? 'All Subjects Passed' : failedSubjects() + ' Below Passing' }}
+          </span>
+        }
       </div>
 
       @if (marksList().length === 0) {
-
-        <p class="empty">
-          No academic results are available yet.
-        </p>
-
+        <div class="state-panel">
+          <div class="state-icon"><mat-icon>assignment</mat-icon></div>
+          <h3>No marks published yet</h3>
+          <p>Your course marks and report will appear here once evaluated by faculty.</p>
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table mat-table [dataSource]="marksList()" class="sms-table">
+            <ng-container matColumnDef="courseName">
+              <th mat-header-cell *matHeaderCellDef>Course</th>
+              <td mat-cell *matCellDef="let item">
+                <div class="table-cell-primary"><span class="course-dot"></span><span>{{ getCourseName(item.courseId) }}</span></div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="marks">
+              <th mat-header-cell *matHeaderCellDef>Marks &amp; Progress</th>
+              <td mat-cell *matCellDef="let item">
+                <div class="marks-cell">
+                  <strong>{{ item.marks }}/100</strong>
+                  <div class="progress-track no-print">
+                    <div class="progress-fill" [class]="getBarClass(item.marks)" [style.width.%]="item.marks"></div>
+                  </div>
+                </div>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="result">
+              <th mat-header-cell *matHeaderCellDef>Result</th>
+              <td mat-cell *matCellDef="let item">
+                <span class="status-pill" [class]="item.marks >= 35 ? 'pill-pass' : 'pill-fail'">
+                  {{ getResult(item.marks) }}
+                </span>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
       }
-
     </mat-card>
 
+    <!-- 5. Account Security & Change Password -->
+    <mat-card class="sms-card no-print">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>lock_outline</mat-icon> Account Security</h2>
+          <p class="sms-card-subtitle">Registered email ({{ p.email }}) is read-only. Changing your password signs you out cleanly.</p>
+        </div>
+      </div>
+
+      @if (passwordError()) {
+        <div class="alert alert-error" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span>{{ passwordError() }}</span>
+        </div>
+      }
+
+      <form class="pwd-form" #pwdForm="ngForm" (ngSubmit)="changePassword()">
+        <div class="pwd-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Current Password</mat-label>
+            <input
+              matInput
+              name="currentPassword"
+              [type]="hideCurrent() ? 'password' : 'text'"
+              [(ngModel)]="currentPassword"
+              autocomplete="current-password"
+              required
+            />
+            <button mat-icon-button matSuffix type="button" aria-label="Toggle current password" (click)="hideCurrent.set(!hideCurrent())">
+              <mat-icon>{{ hideCurrent() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>New Password</mat-label>
+            <input
+              matInput
+              name="newPassword"
+              [type]="hideNew() ? 'password' : 'text'"
+              [(ngModel)]="newPassword"
+              (ngModelChange)="newPasswordValue.set($event)"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            />
+            <button mat-icon-button matSuffix type="button" aria-label="Toggle new password" (click)="hideNew.set(!hideNew())">
+              <mat-icon>{{ hideNew() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Confirm New Password</mat-label>
+            <input
+              matInput
+              name="confirmNewPassword"
+              [type]="hideConfirm() ? 'password' : 'text'"
+              [(ngModel)]="confirmNewPassword"
+              autocomplete="new-password"
+              required
+            />
+            <button mat-icon-button matSuffix type="button" aria-label="Toggle confirm password" (click)="hideConfirm.set(!hideConfirm())">
+              <mat-icon>{{ hideConfirm() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+
+        @if (passwordStrength().score > 0) {
+          <div class="strength-row">
+            <div class="strength-track"><div class="strength-fill" [class]="passwordStrength().tone" [style.width.%]="passwordStrength().score"></div></div>
+            <span class="strength-label" [class]="passwordStrength().tone">{{ passwordStrength().label }}</span>
+          </div>
+        }
+
+        <div class="pwd-actions">
+          <span class="pwd-note">Use at least 8 characters with letters and numbers.</span>
+          <button mat-flat-button type="submit" class="sms-btn-primary" [disabled]="changingPassword() || pwdForm.invalid">
+            <mat-icon>lock_reset</mat-icon>
+            {{ changingPassword() ? 'Updating...' : 'Update Password' }}
+          </button>
+        </div>
+      </form>
+    </mat-card>
   }
-
-  <footer>
-    Wipro TalentNext | Capstone Project
-  </footer>
-
 </main>

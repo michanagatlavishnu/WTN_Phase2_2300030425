@@ -20,47 +20,11 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.web.server.SecurityWebFilterChain;
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.reactive.CorsConfigurationSource;
-import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
-
 import reactor.core.publisher.Mono;
 
 @Configuration
 @EnableWebFluxSecurity
 public class SecurityConfig {
-
-    @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
-
-        CorsConfiguration config = new CorsConfiguration();
-
-        config.setAllowedOrigins(List.of(
-                "http://localhost:4200",
-                "http://localhost:4201"
-        ));
-
-        config.setAllowedMethods(List.of(
-                "GET", "POST", "PUT",
-                "DELETE", "OPTIONS"
-        ));
-
-        config.setAllowedHeaders(List.of(
-                "Authorization",
-                "Content-Type",
-                "Accept"
-        ));
-
-        config.setAllowCredentials(false);
-        config.setMaxAge(3600L);
-
-        UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
-
-        source.registerCorsConfiguration("/**", config);
-
-        return source;
-    }
 
     @Bean
     public ReactiveJwtDecoder jwtDecoder(
@@ -114,15 +78,45 @@ public class SecurityConfig {
 
                         .pathMatchers(
                                 HttpMethod.POST,
-                                "/api/auth/login"
+                                "/api/auth/login",
+                                "/api/auth/register-student"
                         ).permitAll()
+
+                        .pathMatchers(
+                                HttpMethod.POST,
+                                "/api/auth/change-password"
+                        ).hasAnyRole("ADMIN", "FACULTY", "STUDENT")
+
+                        .pathMatchers(
+                                "/api/auth/faculty/me"
+                        ).hasRole("FACULTY")
+
+                        .pathMatchers(
+                                "/api/auth/faculty",
+                                "/api/auth/faculty/**",
+                                "/api/auth/admission-requests",
+                                "/api/auth/admission-requests/**",
+                                "/api/auth/student-accounts",
+                                "/api/auth/student-accounts/**"
+                        ).hasRole("ADMIN")
 
                         .pathMatchers("/actuator/health")
                         .permitAll()
 
                         .pathMatchers(
+                                "/api/students/me",
+                                "/api/students/me/**"
+                        ).hasRole("STUDENT")
+
+                        .pathMatchers(
                                 HttpMethod.GET,
-                                "/api/students/{id}"
+                                "/api/students/by-email"
+                        ).hasRole("ADMIN")
+
+                        .pathMatchers(
+                                HttpMethod.GET,
+                                "/api/students/{id}",
+                                "/api/students/{id}/photo"
                         ).hasAnyRole(
                                 "ADMIN", "FACULTY", "STUDENT"
                         )

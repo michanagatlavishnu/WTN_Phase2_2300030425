@@ -1,127 +1,180 @@
-<app-navbar></app-navbar>
-
-<main class="registration-page">
-
-  <mat-card class="registration-card">
-
-    <div class="header">
-
-      <div class="header-icon">
-        <mat-icon>person_add</mat-icon>
-      </div>
-
+<main class="page-container">
+  <section class="page-header">
+    <div class="page-title-group">
       <h1>Student Registration</h1>
-
-      <p>Enter the details to register a new student.</p>
-
+      <p>Enroll a new student into the academic management directory.</p>
     </div>
 
-    @if (successMessage()) {
-      <div class="success-message">
-        <mat-icon>check_circle</mat-icon>
-        {{ successMessage() }}
+    <div class="page-actions">
+      <a mat-stroked-button routerLink="/students" class="sms-btn-outline">
+        <mat-icon>groups</mat-icon>
+        View Students
+      </a>
+    </div>
+  </section>
+
+  <div class="registration-grid">
+    <!-- Registration Form Card -->
+    <mat-card class="sms-card">
+      <div class="sms-card-header">
+        <div class="form-title-wrap">
+          <div class="form-icon-box">
+            <mat-icon>person_add</mat-icon>
+          </div>
+          <div>
+            <h2 class="sms-card-title">New Student Details</h2>
+            <p class="sms-card-subtitle">All fields marked with * are mandatory.</p>
+          </div>
+        </div>
       </div>
-    }
 
-    @if (errorMessage()) {
-      <div class="error-message">
-        <mat-icon>error</mat-icon>
-        {{ errorMessage() }}
-      </div>
-    }
+      @if (successMessage()) {
+        <div class="alert alert-success" role="status">
+          <mat-icon>check_circle</mat-icon>
+          <span class="alert-content">{{ successMessage() }}</span>
+          <a mat-button routerLink="/students" class="alert-link">Directory</a>
+          <button mat-icon-button type="button" class="alert-close" (click)="successMessage.set('')">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
 
-    <form [formGroup]="studentForm"
-          (ngSubmit)="registerStudent()">
+      @if (errorMessage()) {
+        <div class="alert alert-error" role="alert">
+          <mat-icon>error_outline</mat-icon>
+          <span class="alert-content">{{ errorMessage() }}</span>
+          <button mat-icon-button type="button" class="alert-close" (click)="errorMessage.set('')">
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      }
 
-      <mat-form-field appearance="outline">
-
-        <mat-label>Student Name</mat-label>
-
-        <input matInput
-               formControlName="studentName"
-               placeholder="Enter full name">
-
-        <mat-icon matSuffix>person</mat-icon>
-
-        @if (studentForm.controls.studentName.hasError('required')) {
-          <mat-error>Student name is required.</mat-error>
-        } @else if (studentForm.controls.studentName.invalid) {
-          <mat-error>Enter a valid name of 3–100 characters.</mat-error>
-        }
-
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-
-        <mat-label>Email Address</mat-label>
-
-        <input matInput
-               type="email"
-               formControlName="email"
-               placeholder="student@example.com">
-
-        <mat-icon matSuffix>email</mat-icon>
-
-        @if (studentForm.controls.email.hasError('required')) {
-          <mat-error>Email is required.</mat-error>
-        } @else if (studentForm.controls.email.hasError('email')) {
-          <mat-error>Enter a valid email address.</mat-error>
-        }
-
-      </mat-form-field>
-
-      <mat-form-field appearance="outline">
-
-        <mat-label>Department</mat-label>
-
-        <mat-select formControlName="department">
-
-          @for (department of departments; track department) {
-
-            <mat-option [value]="department">
-              {{ department }}
-            </mat-option>
-
+      <form class="reg-form" [formGroup]="studentForm" (ngSubmit)="registerStudent()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Student Name</mat-label>
+          <mat-icon matPrefix class="prefix-icon">person_outline</mat-icon>
+          <input
+            matInput
+            formControlName="studentName"
+            placeholder="Enter full name (e.g., Ananya Sharma)"
+          />
+          <mat-hint>3 to 100 characters</mat-hint>
+          @if (studentForm.controls.studentName.hasError('required')) {
+            <mat-error>Student name is required.</mat-error>
+          } @else if (studentForm.controls.studentName.invalid) {
+            <mat-error>Enter a valid name of 3–100 characters.</mat-error>
           }
+        </mat-form-field>
 
-        </mat-select>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Email Address</mat-label>
+          <mat-icon matPrefix class="prefix-icon">mail_outline</mat-icon>
+          <input
+            matInput
+            type="email"
+            formControlName="email"
+            placeholder="student@example.com"
+          />
+          <mat-hint>Must be unique across all students</mat-hint>
+          @if (studentForm.controls.email.hasError('required')) {
+            <mat-error>Email is required.</mat-error>
+          } @else if (studentForm.controls.email.hasError('email')) {
+            <mat-error>Enter a valid email address.</mat-error>
+          }
+        </mat-form-field>
 
-        @if (studentForm.controls.department.hasError('required')) {
-          <mat-error>Select a department.</mat-error>
-        }
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Department</mat-label>
+          <mat-icon matPrefix class="prefix-icon">domain</mat-icon>
+          <mat-select formControlName="department" placeholder="Choose academic department">
+            @for (department of departments; track department) {
+              <mat-option [value]="department">{{ department }}</mat-option>
+            }
+          </mat-select>
+          @if (studentForm.controls.department.hasError('required')) {
+            <mat-error>Select a department.</mat-error>
+          }
+        </mat-form-field>
 
-      </mat-form-field>
+        <div class="form-actions">
+          <button
+            mat-flat-button
+            type="submit"
+            class="sms-btn-primary submit-action"
+            [disabled]="loading()"
+          >
+            @if (loading()) {
+              <span class="btn-inline">
+                <mat-spinner diameter="18" class="btn-spinner"></mat-spinner>
+                Registering...
+              </span>
+            } @else {
+              <span class="btn-inline">
+                <mat-icon>person_add</mat-icon>
+                Register Student
+              </span>
+            }
+          </button>
 
-      <div class="buttons">
+          <button
+            mat-stroked-button
+            type="button"
+            class="sms-btn-outline reset-action"
+            [disabled]="loading()"
+            (click)="resetForm()"
+          >
+            <mat-icon>refresh</mat-icon>
+            Reset Form
+          </button>
+        </div>
+      </form>
+    </mat-card>
 
-        <button mat-flat-button
-                type="submit"
-                [disabled]="loading()">
+    <!-- Guidelines Side Panel -->
+    <mat-card class="sms-card info-panel">
+      <h2 class="sms-card-title">
+        <mat-icon>info</mat-icon>
+        Registration Guidelines
+      </h2>
+      <p class="info-intro">
+        Please verify student details before submission to maintain accurate academic records.
+      </p>
 
-          <mat-icon>person_add</mat-icon>
+      <ul class="guideline-list">
+        <li>
+          <mat-icon>check_circle</mat-icon>
+          <div>
+            <strong>Full Legal Name</strong>
+            <span>Enter 3–100 characters matching official enrollment records.</span>
+          </div>
+        </li>
+        <li>
+          <mat-icon>check_circle</mat-icon>
+          <div>
+            <strong>Unique Email Address</strong>
+            <span>Each student must use a distinct email. Duplicate entries are rejected.</span>
+          </div>
+        </li>
+        <li>
+          <mat-icon>check_circle</mat-icon>
+          <div>
+            <strong>Department Assignment</strong>
+            <span>Assign the appropriate department for reporting and filtering.</span>
+          </div>
+        </li>
+        <li>
+          <mat-icon>check_circle</mat-icon>
+          <div>
+            <strong>Automatic Student ID</strong>
+            <span>A unique numeric Student ID is assigned by the backend on creation.</span>
+          </div>
+        </li>
+      </ul>
 
-          {{ loading() ? 'Registering...' : 'Register Student' }}
-
-        </button>
-
-        <button mat-stroked-button
-                type="button"
-                [disabled]="loading()"
-                (click)="resetForm()">
-
-          <mat-icon>refresh</mat-icon>
-          Reset
-
-        </button>
-
+      <div class="access-note">
+        <mat-icon>admin_panel_settings</mat-icon>
+        <span>Administrator privileges required for student registration.</span>
       </div>
-
-    </form>
-
-  </mat-card>
-
-  <footer>
-    Wipro TalentNext | Capstone Project
-  </footer>
-
+    </mat-card>
+  </div>
 </main>

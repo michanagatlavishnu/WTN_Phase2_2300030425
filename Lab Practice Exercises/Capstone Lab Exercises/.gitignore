@@ -1,0 +1,45 @@
+# CampusCore – Student Management System
+# Root .gitignore for Wipro TalentNext Capstone Project
+
+# Dependencies & Build Outputs
+node_modules/
+target/
+dist/
+out-tsc/
+.angular/
+bazel-out/
+
+# Logs & Temp Files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# IDE & Editor Settings
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.metadata/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment Variables, Secrets & Local Backups
+.env
+.env.*
+*.env
+!.env.example
+*_backup*.sql
+*_dump*.sql
+*.pem
+*.key
+*.jks
+*.p12
+application-local.properties
+application-local.yml

@@ -122,8 +122,19 @@ public class SecurityConfig {
                 ).hasAnyRole("ADMIN", "FACULTY")
 
                 .requestMatchers(
+                    "/students/me",
+                    "/students/me/**"
+                ).hasRole("STUDENT")
+
+                .requestMatchers(
                     HttpMethod.GET,
-                    "/students/{id}"
+                    "/students/by-email"
+                ).hasRole("ADMIN")
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/students/{id}",
+                    "/students/{id}/photo"
                 ).access((authentication, context) ->
                     new AuthorizationDecision(
                         canViewStudent(

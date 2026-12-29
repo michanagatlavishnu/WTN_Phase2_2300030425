@@ -1,0 +1,200 @@
+<main class="page-container">
+  <section class="page-header">
+    <div class="page-title-group">
+      <div class="page-title-row">
+        <h1>Faculty Management</h1>
+        <span class="count-badge">{{ facultyList().length }} Total</span>
+      </div>
+      <p>Create and manage individual faculty accounts, departments, and access status.</p>
+    </div>
+
+    <div class="page-actions">
+      <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="loading()" (click)="loadFaculty()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
+      <button mat-flat-button type="button" class="sms-btn-primary" [disabled]="saving()" (click)="addFaculty()">
+        <mat-icon>person_add</mat-icon>
+        Add Faculty
+      </button>
+    </div>
+  </section>
+
+  <section class="mini-stats-grid">
+    <div class="mini-stat">
+      <div class="mini-stat-icon primary"><mat-icon>co_present</mat-icon></div>
+      <div><div class="mini-stat-value">{{ facultyList().length }}</div><div class="mini-stat-label">Total Faculty</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon green"><mat-icon>check_circle</mat-icon></div>
+      <div><div class="mini-stat-value">{{ activeCount() }}</div><div class="mini-stat-label">Active Accounts</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon red"><mat-icon>block</mat-icon></div>
+      <div><div class="mini-stat-value">{{ inactiveCount() }}</div><div class="mini-stat-label">Deactivated</div></div>
+    </div>
+    <div class="mini-stat">
+      <div class="mini-stat-icon teal"><mat-icon>domain</mat-icon></div>
+      <div><div class="mini-stat-value">{{ availableDepartments().length }}</div><div class="mini-stat-label">Departments</div></div>
+    </div>
+  </section>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <mat-card class="sms-card">
+    <div class="table-toolbar">
+      <div class="toolbar-filters">
+        <mat-form-field appearance="outline" class="search-field toolbar-field">
+          <mat-label>Search faculty</mat-label>
+          <mat-icon matPrefix class="prefix-icon">search</mat-icon>
+          <input matInput [ngModel]="searchText()" (ngModelChange)="onSearchChange($event)" placeholder="Name, ID, email or designation..." />
+          @if (searchText()) {
+            <button mat-icon-button matSuffix type="button" aria-label="Clear search" (click)="onSearchChange('')">
+              <mat-icon>close</mat-icon>
+            </button>
+          }
+        </mat-form-field>
+
+        @if (availableDepartments().length > 0) {
+          <mat-form-field appearance="outline" class="filter-select toolbar-field">
+            <mat-label>Department</mat-label>
+            <mat-select [ngModel]="departmentFilter()" (ngModelChange)="departmentFilter.set($event); pageIndex.set(0)">
+              <mat-option value="ALL">All Departments</mat-option>
+              @for (dept of availableDepartments(); track dept) {
+                <mat-option [value]="dept">{{ dept }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+
+        <mat-form-field appearance="outline" class="filter-select toolbar-field">
+          <mat-label>Status</mat-label>
+          <mat-select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event); pageIndex.set(0)">
+            <mat-option value="ALL">All Status</mat-option>
+            <mat-option value="ACTIVE">Active</mat-option>
+            <mat-option value="INACTIVE">Deactivated</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+
+      <p class="record-count">
+        Showing <strong>{{ pagedFaculty().length }}</strong> of {{ filteredFaculty().length }}
+      </p>
+    </div>
+
+    @if (loading()) {
+      <div class="state-panel"><mat-spinner diameter="34"></mat-spinner><h3>Loading faculty</h3></div>
+    } @else if (filteredFaculty().length === 0) {
+      <div class="state-panel">
+        <div class="state-icon"><mat-icon>co_present</mat-icon></div>
+        <h3>No faculty members found</h3>
+        <p>{{ searchText() || departmentFilter() !== 'ALL' || statusFilter() !== 'ALL' ? 'Try adjusting your filters.' : 'Use Add Faculty to create individual faculty accounts.' }}</p>
+        @if (searchText() || departmentFilter() !== 'ALL' || statusFilter() !== 'ALL') {
+          <button mat-stroked-button type="button" class="sms-btn-outline" (click)="clearFilters()">Clear Filters</button>
+        }
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table
+          mat-table
+          [dataSource]="pagedFaculty()"
+          matSort
+          [matSortActive]="sortState().active"
+          [matSortDirection]="sortState().direction"
+          (matSortChange)="onSortChange($event)"
+          class="sms-table"
+        >
+          <ng-container matColumnDef="facultyId">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Faculty ID</th>
+            <td mat-cell *matCellDef="let f"><span class="id-chip">{{ f.facultyId || 'Default' }}</span></td>
+          </ng-container>
+
+          <ng-container matColumnDef="fullName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Faculty Member</th>
+            <td mat-cell *matCellDef="let f">
+              <div class="table-cell-primary">
+                <span class="avatar-chip">{{ getInitials(f) }}</span>
+                <div>
+                  <div>{{ f.fullName || f.username }}</div>
+                  <div class="sub-line">{{ f.email || ('@' + f.username) }}</div>
+                </div>
+              </div>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="department">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Department</th>
+            <td mat-cell *matCellDef="let f">
+              @if (f.department) {
+                <span class="status-pill pill-teal">{{ f.department }}</span>
+              } @else {
+                <span class="sub-line">Not assigned</span>
+              }
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="designation">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Designation</th>
+            <td mat-cell *matCellDef="let f">{{ f.designation || 'Faculty' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let f">
+              <span class="status-pill" [class]="f.status === 'ACTIVE' ? 'pill-pass' : 'pill-fail'">
+                {{ f.status }}
+              </span>
+            </td>
+          </ng-container>
+
+          <ng-container matColumnDef="createdAt">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Created</th>
+            <td mat-cell *matCellDef="let f">{{ f.createdAt ? (f.createdAt | date:'mediumDate') : 'Legacy' }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let f">
+              <div class="action-group">
+                <button mat-icon-button type="button" class="btn-icon-edit" matTooltip="View details" (click)="viewFaculty(f)">
+                  <mat-icon>visibility</mat-icon>
+                </button>
+                <button mat-icon-button type="button" class="btn-icon-edit" matTooltip="Edit faculty" [disabled]="saving()" (click)="editFaculty(f)">
+                  <mat-icon>edit</mat-icon>
+                </button>
+                <button
+                  mat-icon-button
+                  type="button"
+                  [class]="f.status === 'ACTIVE' ? 'btn-icon-delete' : 'btn-icon-edit'"
+                  [matTooltip]="f.status === 'ACTIVE' ? 'Deactivate account' : 'Activate account'"
+                  [disabled]="saving()"
+                  (click)="toggleStatus(f)"
+                >
+                  <mat-icon>{{ f.status === 'ACTIVE' ? 'block' : 'check_circle' }}</mat-icon>
+                </button>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <mat-paginator
+        class="sms-paginator"
+        [length]="filteredFaculty().length"
+        [pageIndex]="pageIndex()"
+        [pageSize]="pageSize()"
+        [pageSizeOptions]="[5, 10, 25]"
+        (page)="onPageChange($event)"
+        showFirstLastButtons
+      ></mat-paginator>
+    }
+  </mat-card>
+</main>

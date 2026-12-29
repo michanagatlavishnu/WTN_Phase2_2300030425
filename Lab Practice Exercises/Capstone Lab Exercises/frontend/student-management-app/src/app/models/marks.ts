@@ -10,3 +10,13 @@ export interface MarksDetails extends Marks {
   courseName: string;
   result: string;
 }
+
+export interface NotificationItem {
+  notificationId: number;
+  studentId: number;
+  studentName: string;
+  department?: string;
+  eventType: string;
+  message?: string;
+  createdAt?: string;
+}

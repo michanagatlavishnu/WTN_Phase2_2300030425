@@ -1,127 +1,327 @@
-<app-navbar></app-navbar>
-
-<main class="dashboard">
-
-  <section class="welcome">
-
-    <div>
-      <h1>Welcome, {{ auth.getUsername() }}!</h1>
-      <p>Student Management Dashboard</p>
-      <span class="role-badge">
-        {{ auth.getRole() }}
-      </span>
+<main class="page-container">
+  <!-- Personalized University Welcome Banner -->
+  <section class="portal-banner">
+    <div class="banner-identity">
+      @if (auth.hasRole(['STUDENT'])) {
+        <div class="banner-avatar">
+          @if (studentService.myPhotoUrl(); as photoUrl) {
+            <img [src]="photoUrl" [alt]="displayName() + ' profile photo'" />
+          } @else {
+            {{ displayName().slice(0, 2).toUpperCase() }}
+          }
+        </div>
+      }
+      <div class="banner-copy">
+        <div class="banner-badges">
+          <span class="role-chip">{{ auth.getRole() === 'STUDENT' ? 'STUDENT PORTAL' : auth.getRole() }}</span>
+          @if (studentProfile(); as sp) {
+            <span class="dept-chip">ID #{{ sp.studentId }} · {{ sp.department }}</span>
+          }
+        </div>
+        <h1>{{ greetingTitle() }}</h1>
+        <p>{{ greetingSubtitle() }}</p>
+      </div>
     </div>
 
-    <button mat-stroked-button
-            (click)="loadDashboard()">
-      <mat-icon>refresh</mat-icon>
-      Refresh
-    </button>
-
-  </section>
-
-  @if (errorMessage()) {
-    <div class="error">
-      {{ errorMessage() }}
-    </div>
-  }
-
-  <section class="stats-grid">
-
-    @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
-      <mat-card class="stat-card blue">
-        <mat-icon>groups</mat-icon>
-        <h2>{{ totalStudents() ?? '—' }}</h2>
-        <p>Total Students</p>
-      </mat-card>
-    }
-
-    <mat-card class="stat-card green">
-      <mat-icon>menu_book</mat-icon>
-      <h2>{{ totalCourses() ?? '—' }}</h2>
-      <p>Total Courses</p>
-    </mat-card>
-
-    <mat-card class="stat-card purple">
-      <mat-icon>assignment</mat-icon>
-      <h2>{{ totalMarks() ?? '—' }}</h2>
-      <p>
-        {{ auth.getRole() === 'STUDENT'
-           ? 'My Marks Records'
-           : 'Total Marks Records' }}
-      </p>
-    </mat-card>
-
-  </section>
-
-  <mat-card class="quick-actions">
-
-    <h2>Quick Actions</h2>
-
-    <div class="actions-grid">
-
+    <div class="banner-actions">
+      <button mat-stroked-button type="button" class="banner-outline-btn" [disabled]="loading()" (click)="loadDashboard()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
       @if (auth.hasRole(['ADMIN'])) {
-
-        <a mat-stroked-button
-           routerLink="/student-registration">
+        <a mat-flat-button routerLink="/student-registration" class="banner-gold-btn">
           <mat-icon>person_add</mat-icon>
           Register Student
         </a>
-
-      }
-
-      @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
-
-        <a mat-stroked-button routerLink="/students">
-          <mat-icon>groups</mat-icon>
-          Manage Students
-        </a>
-
-        <a mat-stroked-button routerLink="/marks">
-          <mat-icon>assignment</mat-icon>
+      } @else if (auth.hasRole(['FACULTY'])) {
+        <a mat-flat-button routerLink="/marks" class="banner-gold-btn">
+          <mat-icon>grading</mat-icon>
           Manage Marks
         </a>
-
-      }
-
-      <a mat-stroked-button routerLink="/courses">
-        <mat-icon>menu_book</mat-icon>
-        {{ auth.getRole() === 'ADMIN'
-           ? 'Manage Courses'
-           : 'View Courses' }}
-      </a>
-
-      @if (auth.hasRole(['STUDENT'])) {
-
-        <a mat-stroked-button
-           routerLink="/student-profile">
-          <mat-icon>person</mat-icon>
-          My Profile
+      } @else {
+        <a mat-flat-button routerLink="/student-profile" class="banner-gold-btn">
+          <mat-icon>badge</mat-icon>
+          Academic Profile
         </a>
-
       }
+    </div>
+  </section>
 
+  @if (auth.hasRole(['FACULTY']) && facultyProfile()?.mustChangePassword) {
+    <div class="alert alert-info" role="status">
+      <mat-icon>info</mat-icon>
+      <span class="alert-content">You are using a temporary password. Please update it in My Profile.</span>
+      <a mat-button routerLink="/faculty-profile" style="color:var(--primary);font-weight:700;">Change Password</a>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
+      <button mat-icon-button type="button" class="alert-close" (click)="errorMessage.set('')">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+  }
+
+  <!-- KPI Cards -->
+  <section class="kpi-grid">
+    @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+      <mat-card class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">Enrolled Students</span>
+          <div class="kpi-icon primary"><mat-icon>groups</mat-icon></div>
+        </div>
+        <div class="kpi-value">{{ totalStudents() ?? '—' }}</div>
+        <div class="kpi-foot">{{ departmentStats().length }} academic department(s)</div>
+      </mat-card>
+    }
+
+    @if (auth.hasRole(['ADMIN'])) {
+      <a class="kpi-link" routerLink="/admission-requests">
+        <mat-card class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Pending Admissions</span>
+            <div class="kpi-icon gold"><mat-icon>how_to_reg</mat-icon></div>
+          </div>
+          <div class="kpi-value">{{ pendingRequests() ?? '—' }}</div>
+          <div class="kpi-foot">Review registration requests &rarr;</div>
+        </mat-card>
+      </a>
+    }
+
+    <mat-card class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">{{ auth.getRole() === 'STUDENT' ? 'Available Courses' : 'Active Courses' }}</span>
+        <div class="kpi-icon teal"><mat-icon>menu_book</mat-icon></div>
+      </div>
+      <div class="kpi-value">{{ totalCourses() ?? '—' }}</div>
+      <div class="kpi-foot">Available in course catalog</div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">{{ auth.getRole() === 'STUDENT' ? 'Evaluated Subjects' : 'Grade Records' }}</span>
+        <div class="kpi-icon gold"><mat-icon>assignment</mat-icon></div>
+      </div>
+      <div class="kpi-value">{{ totalMarks() ?? '—' }}</div>
+      <div class="kpi-foot">
+        {{ marksList().length > 0 ? passedCount() + ' passed · ' + failedCount() + ' below passing' : 'No results published yet' }}
+      </div>
+    </mat-card>
+
+    <mat-card class="kpi-card">
+      <div class="kpi-top">
+        <span class="kpi-label">{{ auth.getRole() === 'STUDENT' ? 'Average Score' : 'Overall Pass Rate' }}</span>
+        <div class="kpi-icon primary"><mat-icon>workspace_premium</mat-icon></div>
+      </div>
+      <div class="kpi-value">
+        @if (auth.getRole() === 'STUDENT') {
+          {{ averageScore() !== null ? (averageScore()! | number:'1.1-1') + '%' : '—' }}
+        } @else {
+          {{ passRate() !== null ? (passRate()! | number:'1.0-1') + '%' : '—' }}
+        }
+      </div>
+      <div class="kpi-foot">
+        {{ averageScore() !== null ? 'Average: ' + (averageScore()! | number:'1.1-1') + '/100' : 'Awaiting evaluations' }}
+      </div>
+    </mat-card>
+  </section>
+
+  <!-- Academic Charts -->
+  <section class="charts-grid">
+    <mat-card class="sms-card">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>donut_large</mat-icon> Academic Standing</h2>
+          <p class="sms-card-subtitle">Share of passed and below-passing results.</p>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="state-panel compact"><mat-spinner diameter="30"></mat-spinner></div>
+      } @else if (marksList().length === 0) {
+        <div class="state-panel compact">
+          <div class="state-icon"><mat-icon>pie_chart</mat-icon></div>
+          <h3>No results yet</h3>
+          <p>Academic standing will appear once course grades are published.</p>
+        </div>
+      } @else {
+        <div class="donut-layout">
+          <svg viewBox="0 0 132 132" class="donut-svg" role="img" aria-label="Academic standing chart">
+            <circle cx="66" cy="66" r="52" class="donut-track" />
+            <circle
+              cx="66" cy="66" r="52" class="donut-pass"
+              [attr.stroke-dasharray]="passStrokeDash() + ' ' + donutCircumference"
+              transform="rotate(-90 66 66)"
+            />
+            <text x="66" y="63" text-anchor="middle" class="donut-value">{{ passRate()! | number:'1.0-0' }}%</text>
+            <text x="66" y="80" text-anchor="middle" class="donut-label">PASS RATE</text>
+          </svg>
+
+          <div class="donut-legend">
+            <div class="legend-item"><span class="legend-dot pass"></span><span>Passed (&ge; 35)</span><strong>{{ passedCount() }}</strong></div>
+            <div class="legend-item"><span class="legend-dot fail"></span><span>Below Passing</span><strong>{{ failedCount() }}</strong></div>
+            <div class="legend-item total"><span>Total Evaluated</span><strong>{{ marksList().length }}</strong></div>
+          </div>
+        </div>
+      }
+    </mat-card>
+
+    <mat-card class="sms-card">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>bar_chart</mat-icon> Score Distribution</h2>
+          <p class="sms-card-subtitle">Published grades grouped by score band.</p>
+        </div>
+      </div>
+
+      @if (loading()) {
+        <div class="state-panel compact"><mat-spinner diameter="30"></mat-spinner></div>
+      } @else if (marksList().length === 0) {
+        <div class="state-panel compact">
+          <div class="state-icon"><mat-icon>bar_chart</mat-icon></div>
+          <h3>No grades recorded</h3>
+          <p>Score distribution will display once evaluations are entered.</p>
+        </div>
+      } @else {
+        <div class="bar-chart">
+          @for (bucket of scoreBuckets(); track bucket.label) {
+            <div class="bar-col">
+              <span class="bar-val">{{ bucket.count }}</span>
+              <div class="bar-well">
+                <div class="bar-fill" [class]="bucket.tone" [style.height.%]="bucket.percentage"></div>
+              </div>
+              <span class="bar-lbl">{{ bucket.label }}</span>
+            </div>
+          }
+        </div>
+      }
+    </mat-card>
+  </section>
+
+  <!-- Quick Actions -->
+  <mat-card class="sms-card section-gap">
+    <div class="sms-card-header">
+      <div>
+        <h2 class="sms-card-title"><mat-icon>explore</mat-icon> Quick Links</h2>
+        <p class="sms-card-subtitle">Shortcuts tailored to your campus role.</p>
+      </div>
     </div>
 
+    <div class="actions-grid">
+      @if (auth.hasRole(['ADMIN'])) {
+        <a class="action-tile" routerLink="/admission-requests">
+          <div class="mini-stat-icon gold"><mat-icon>how_to_reg</mat-icon></div>
+          <div><strong>Admission Requests</strong><span>Approve student accounts</span></div>
+        </a>
+        <a class="action-tile" routerLink="/student-registration">
+          <div class="mini-stat-icon primary"><mat-icon>person_add</mat-icon></div>
+          <div><strong>Register Student</strong><span>Enroll a new student</span></div>
+        </a>
+        <a class="action-tile" routerLink="/faculty-management">
+          <div class="mini-stat-icon teal"><mat-icon>co_present</mat-icon></div>
+          <div><strong>Manage Faculty</strong><span>Create &amp; oversee faculty</span></div>
+        </a>
+      }
+      @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+        <a class="action-tile" routerLink="/students">
+          <div class="mini-stat-icon teal"><mat-icon>groups</mat-icon></div>
+          <div><strong>Student Directory</strong><span>Search &amp; manage profiles</span></div>
+        </a>
+        <a class="action-tile" routerLink="/marks">
+          <div class="mini-stat-icon gold"><mat-icon>grading</mat-icon></div>
+          <div><strong>Marks &amp; Results</strong><span>Record or review grades</span></div>
+        </a>
+      }
+      <a class="action-tile" routerLink="/courses">
+        <div class="mini-stat-icon primary"><mat-icon>menu_book</mat-icon></div>
+        <div><strong>Course Catalog</strong><span>{{ auth.getRole() === 'ADMIN' ? 'Manage university courses' : 'Browse courses & duration' }}</span></div>
+      </a>
+      @if (auth.hasRole(['STUDENT'])) {
+        <a class="action-tile" routerLink="/student-profile">
+          <div class="mini-stat-icon gold"><mat-icon>badge</mat-icon></div>
+          <div><strong>My Academic Profile</strong><span>Full transcript &amp; details</span></div>
+        </a>
+      }
+    </div>
   </mat-card>
 
-  <mat-card class="about">
+  <!-- Role-Specific Details -->
+  @if (auth.hasRole(['ADMIN', 'FACULTY'])) {
+    <section class="charts-grid">
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <h2 class="sms-card-title"><mat-icon>domain</mat-icon> Enrollment by Department</h2>
+        </div>
+        @if (departmentStats().length === 0) {
+          <div class="state-panel compact"><p>No students enrolled yet.</p></div>
+        } @else {
+          <div class="list-stack">
+            @for (d of departmentStats(); track d.department) {
+              <div>
+                <div class="dept-row-lbl"><strong>{{ d.department }}</strong><span>{{ d.count }} ({{ d.percentage | number:'1.0-0' }}%)</span></div>
+                <div class="progress-track wide"><div class="progress-fill pass" [style.width.%]="d.percentage"></div></div>
+              </div>
+            }
+          </div>
+        }
+      </mat-card>
 
-    <h2>About the System</h2>
-
-    <p>
-      A full-stack Student Management System
-      developed using Angular, Spring Boot
-      Microservices, MySQL, Eureka, API Gateway
-      and JWT authentication.
-    </p>
-
-  </mat-card>
-
-  <footer>
-    Wipro TalentNext | Capstone Project
-    <br>
-    Developed by Vishnu Michanagatla
-  </footer>
-
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <h2 class="sms-card-title"><mat-icon>history</mat-icon> Recent Grade Entries</h2>
+          <a mat-button routerLink="/marks" style="color:var(--primary)">View all</a>
+        </div>
+        @if (recentMarks().length === 0) {
+          <div class="state-panel compact"><p>No grade entries yet.</p></div>
+        } @else {
+          <div class="list-stack">
+            @for (r of recentMarks(); track r.markId) {
+              <div class="recent-row">
+                <div class="recent-meta"><strong>{{ getStudentName(r.studentId) }}</strong><span>{{ getCourseName(r.courseId) }}</span></div>
+                <div class="recent-score">
+                  <strong>{{ r.marks }}/100</strong>
+                  <span class="status-pill" [class]="r.marks >= 35 ? 'pill-pass' : 'pill-fail'">{{ r.marks >= 35 ? 'PASS' : 'FAIL' }}</span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </mat-card>
+    </section>
+  } @else if (auth.hasRole(['STUDENT'])) {
+    <mat-card class="sms-card">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>trending_up</mat-icon> My Course Performance</h2>
+          <p class="sms-card-subtitle">Subject-wise results from your academic record.</p>
+        </div>
+        <a mat-button routerLink="/student-profile" style="color:var(--primary)">View transcript</a>
+      </div>
+      @if (marksList().length === 0) {
+        <div class="state-panel compact">
+          <div class="state-icon"><mat-icon>assignment</mat-icon></div>
+          <h3>No grades published yet</h3>
+          <p>Your course results will appear here as soon as faculty publish them.</p>
+        </div>
+      } @else {
+        <div class="list-stack">
+          @for (item of marksList(); track item.markId) {
+            <div class="recent-row">
+              <strong class="subj-name">{{ getCourseName(item.courseId) }}</strong>
+              <div class="progress-track subj-bar">
+                <div class="progress-fill" [class]="getBarClass(item.marks)" [style.width.%]="item.marks"></div>
+              </div>
+              <div class="recent-score">
+                <strong>{{ item.marks }}/100</strong>
+                <span class="status-pill" [class]="item.marks >= 35 ? 'pill-pass' : 'pill-fail'">{{ item.marks >= 35 ? 'PASS' : 'FAIL' }}</span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </mat-card>
+  }
 </main>

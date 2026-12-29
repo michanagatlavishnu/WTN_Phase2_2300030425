@@ -18,9 +18,17 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.capstone.studentservice.dto.StudentProfileDTO;
+import com.capstone.studentservice.dto.StudentProfileUpdateDTO;
 import com.capstone.studentservice.model.Student;
 import com.capstone.studentservice.repository.StudentRepository;
 import com.capstone.studentservice.event.StudentRegisteredEvent;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import javax.imageio.ImageIO;
+import org.springframework.mock.web.MockMultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class StudentServiceTest {
@@ -172,5 +180,66 @@ class StudentServiceTest {
         service.deleteStudent(1L);
 
         verify(repository).delete(student);
+    }
+
+    @Test
+    void testUpdateMyProfile_preservesOfficialFields() {
+        when(repository.findById(1L)).thenReturn(Optional.of(student));
+        when(repository.saveAndFlush(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        StudentProfileDTO dto = service.updateMyProfile(1L, new StudentProfileUpdateDTO(
+            "  Vishnu M  ",
+            "+91 9876543210",
+            LocalDate.of(2002, 5, 10),
+            "Hyderabad",
+            "Campus Hostel Block B",
+            "Final year CSE student."
+        ));
+
+        assertEquals("Vishnu M", dto.studentName());
+        assertEquals("vishnu@example.com", dto.email());
+        assertEquals("CSE", dto.department());
+        assertEquals("Hyderabad", dto.city());
+        assertEquals("+91 9876543210", dto.mobileNumber());
+    }
+
+    @Test
+    void testUploadMyPhoto_acceptsValidPngAndRejectsSvg() throws Exception {
+        when(repository.findById(1L)).thenReturn(Optional.of(student));
+        when(repository.saveAndFlush(any(Student.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        BufferedImage img = new BufferedImage(32, 32, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", out);
+
+        MockMultipartFile validPng = new MockMultipartFile(
+            "file", "avatar.png", "image/png", out.toByteArray()
+        );
+        StudentProfileDTO updated = service.uploadMyPhoto(1L, validPng);
+        assertTrue(updated.hasProfilePhoto());
+        assertEquals("image/png", student.getProfilePhotoContentType());
+
+        MockMultipartFile fakeSvg = new MockMultipartFile(
+            "file", "avatar.png", "image/png", "<svg></svg>".getBytes(StandardCharsets.UTF_8)
+        );
+        ResponseStatusException ex = assertThrows(
+            ResponseStatusException.class,
+            () -> service.uploadMyPhoto(1L, fakeSvg)
+        );
+        assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
+    }
+
+    @Test
+    void testDeleteMyPhoto_clearsPhotoFields() {
+        student.setProfilePhoto(new byte[] {1, 2, 3});
+        student.setProfilePhotoContentType("image/png");
+        when(repository.findById(1L)).thenReturn(Optional.of(student));
+
+        service.deleteMyPhoto(1L);
+
+        assertNull(student.getProfilePhoto());
+        assertNull(student.getProfilePhotoContentType());
+        assertNull(student.getProfilePhotoUpdatedAt());
+        verify(repository).saveAndFlush(student);
     }
 }

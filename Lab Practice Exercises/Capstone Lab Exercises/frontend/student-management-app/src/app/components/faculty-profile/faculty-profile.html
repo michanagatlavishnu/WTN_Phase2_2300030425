@@ -1,0 +1,159 @@
+<main class="page-container">
+  <section class="page-header">
+    <div class="page-title-group">
+      <h1>My Profile</h1>
+      <p>Your faculty account details and password settings.</p>
+    </div>
+    <div class="page-actions">
+      <button mat-stroked-button type="button" class="sms-btn-outline" [disabled]="loading()" (click)="loadProfile()">
+        <mat-icon [class.spin]="loading()">refresh</mat-icon>
+        Refresh
+      </button>
+    </div>
+  </section>
+
+  @if (profile()?.mustChangePassword) {
+    <div class="alert alert-info" role="status">
+      <mat-icon>info</mat-icon>
+      <span class="alert-content">
+        You signed in with a temporary password. Please update your password below under Account Security.
+      </span>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <span class="alert-content">{{ errorMessage() }}</span>
+    </div>
+  }
+
+  @if (loading()) {
+    <mat-card class="sms-card"><div class="state-panel"><mat-spinner diameter="34"></mat-spinner><h3>Loading profile</h3></div></mat-card>
+  } @else if (profile(); as p) {
+    <mat-card class="faculty-hero">
+      <div class="hero-accent"></div>
+      <div class="hero-body">
+        <div class="hero-avatar">{{ initials() }}</div>
+        <div class="hero-main">
+          <div class="hero-badges">
+            <span class="status-pill pill-gold">FACULTY</span>
+            <span class="status-pill pill-teal">{{ p.department || 'General' }}</span>
+            <span class="status-pill pill-pass">{{ p.status }}</span>
+          </div>
+          <h2>{{ p.fullName || p.username }}</h2>
+          <p class="hero-sub">{{ p.designation || 'Faculty Member' }} · {{ p.facultyId || 'Default Account' }}</p>
+        </div>
+      </div>
+    </mat-card>
+
+    <section class="info-grid">
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <div>
+            <h2 class="sms-card-title"><mat-icon>person</mat-icon> Personal Information</h2>
+            <p class="sms-card-subtitle">Update your display name and mobile number.</p>
+          </div>
+          @if (!editing()) {
+            <button mat-stroked-button type="button" class="sms-btn-outline compact-btn" (click)="startEdit()">
+              <mat-icon>edit</mat-icon> Edit
+            </button>
+          }
+        </div>
+
+        @if (editing()) {
+          <form #eForm="ngForm" (ngSubmit)="saveProfile()" class="edit-stack">
+            <mat-form-field appearance="outline">
+              <mat-label>Full Name</mat-label>
+              <input matInput name="fullName" [(ngModel)]="editFullName" required minlength="3" maxlength="100" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Mobile Number (optional)</mat-label>
+              <input matInput name="mobileNumber" [(ngModel)]="editMobile" maxlength="20" />
+            </mat-form-field>
+            <div class="edit-actions">
+              <button mat-flat-button type="submit" class="sms-btn-primary" [disabled]="saving() || eForm.invalid">
+                {{ saving() ? 'Saving...' : 'Save Changes' }}
+              </button>
+              <button mat-stroked-button type="button" class="sms-btn-outline" (click)="editing.set(false)">Cancel</button>
+            </div>
+          </form>
+        } @else {
+          <dl class="detail-list">
+            <div class="detail-row"><dt>Full Name</dt><dd>{{ p.fullName || 'Not set' }}</dd></div>
+            <div class="detail-row"><dt>Mobile Number</dt><dd>{{ p.mobileNumber || 'Not provided' }}</dd></div>
+            <div class="detail-row"><dt>Created</dt><dd>{{ p.createdAt ? (p.createdAt | date:'mediumDate') : 'Legacy account' }}</dd></div>
+          </dl>
+        }
+      </mat-card>
+
+      <mat-card class="sms-card">
+        <div class="sms-card-header">
+          <div>
+            <h2 class="sms-card-title"><mat-icon>badge</mat-icon> Official Account Details</h2>
+            <p class="sms-card-subtitle">Managed by university administration.</p>
+          </div>
+          <span class="status-pill pill-neutral"><mat-icon>lock</mat-icon> Read-only</span>
+        </div>
+
+        <dl class="detail-list">
+          <div class="detail-row"><dt>Faculty ID</dt><dd>{{ p.facultyId || 'Default Account' }}</dd></div>
+          <div class="detail-row"><dt>Username</dt><dd>{{ p.username }}</dd></div>
+          <div class="detail-row"><dt>Email</dt><dd>{{ p.email || 'Not set' }}</dd></div>
+          <div class="detail-row"><dt>Department</dt><dd>{{ p.department || 'Not assigned' }}</dd></div>
+          <div class="detail-row"><dt>Designation</dt><dd>{{ p.designation || 'Faculty' }}</dd></div>
+          <div class="detail-row"><dt>Account Status</dt><dd><span class="status-pill pill-pass">{{ p.status }}</span></dd></div>
+        </dl>
+      </mat-card>
+    </section>
+
+    <mat-card class="sms-card">
+      <div class="sms-card-header">
+        <div>
+          <h2 class="sms-card-title"><mat-icon>lock_outline</mat-icon> Account Security</h2>
+          <p class="sms-card-subtitle">Changing your password signs you out so you can sign in fresh.</p>
+        </div>
+      </div>
+
+      @if (passwordError()) {
+        <div class="alert alert-error" role="alert"><mat-icon>error_outline</mat-icon><span>{{ passwordError() }}</span></div>
+      }
+
+      <form #pwdForm="ngForm" (ngSubmit)="changePassword()">
+        <div class="pwd-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Current Password</mat-label>
+            <input matInput name="currentPassword" [type]="hideCurrent() ? 'password' : 'text'" [(ngModel)]="currentPassword" required autocomplete="current-password" />
+            <button mat-icon-button matSuffix type="button" (click)="hideCurrent.set(!hideCurrent())">
+              <mat-icon>{{ hideCurrent() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>New Password</mat-label>
+            <input matInput name="newPassword" [type]="hideNew() ? 'password' : 'text'" [(ngModel)]="newPassword" required minlength="8" autocomplete="new-password" />
+            <button mat-icon-button matSuffix type="button" (click)="hideNew.set(!hideNew())">
+              <mat-icon>{{ hideNew() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Confirm New Password</mat-label>
+            <input matInput name="confirmNewPassword" [type]="hideConfirm() ? 'password' : 'text'" [(ngModel)]="confirmNewPassword" required autocomplete="new-password" />
+            <button mat-icon-button matSuffix type="button" (click)="hideConfirm.set(!hideConfirm())">
+              <mat-icon>{{ hideConfirm() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+
+        <div class="pwd-actions">
+          <span class="pwd-note">Use at least 8 characters with letters and numbers.</span>
+          <button mat-flat-button type="submit" class="sms-btn-primary" [disabled]="changingPassword() || pwdForm.invalid">
+            <mat-icon>lock_reset</mat-icon>
+            {{ changingPassword() ? 'Updating...' : 'Update Password' }}
+          </button>
+        </div>
+      </form>
+    </mat-card>
+  }
+</main>

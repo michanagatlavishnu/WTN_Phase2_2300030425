@@ -1,0 +1,192 @@
+<div class="login-shell">
+  <!-- Left Brand Panel -->
+  <section class="brand-panel" aria-label="CampusCore Student Registration">
+    <div class="brand-inner">
+      <div class="brand-badge">
+        <div class="brand-crest"><mat-icon>school</mat-icon></div>
+        <div>
+          <div class="brand-title">CampusCore</div>
+          <div class="brand-sub">Student Management System</div>
+        </div>
+      </div>
+
+      <div class="hero-copy">
+        <h1>Create your student account.</h1>
+        <p>
+          Submit your details for administrator approval. Once approved, you can sign in to check
+          courses and published marks.
+        </p>
+      </div>
+
+      <div class="benefits-grid">
+        <div class="benefit-item">
+          <div class="benefit-icon"><mat-icon>how_to_reg</mat-icon></div>
+          <div>
+            <h3>Reviewed by Administration</h3>
+            <p>Every student request is checked before activation.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-icon"><mat-icon>menu_book</mat-icon></div>
+          <div>
+            <h3>Courses &amp; Marks</h3>
+            <p>Check available courses, published grades, and averages.</p>
+          </div>
+        </div>
+        <div class="benefit-item">
+          <div class="benefit-icon"><mat-icon>lock_outline</mat-icon></div>
+          <div>
+            <h3>Personal Account</h3>
+            <p>Only you can view your student profile and results.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="brand-footer">
+        <span>CampusCore · Student Management System</span>
+        <span>The heart of academic management.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Registration Card -->
+  <section class="auth-panel">
+    <button
+      mat-icon-button
+      type="button"
+      class="theme-corner-btn"
+      [matTooltip]="themeService.isDark() ? 'Switch to light mode' : 'Switch to dark mode'"
+      aria-label="Toggle color theme"
+      (click)="themeService.toggleTheme()"
+    >
+      <mat-icon>{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+    </button>
+
+    <div class="auth-card register-card">
+      @if (submittedMessage()) {
+        <div class="submitted-state">
+          <div class="submitted-icon"><mat-icon>mark_email_read</mat-icon></div>
+          <h2>Registration Submitted</h2>
+          <p class="submitted-msg">{{ submittedMessage() }}</p>
+          <div class="submitted-meta">
+            <span>Username: <strong>{{ submittedUsername() }}</strong></span>
+            <span class="status-pill pill-warning">Pending Approval</span>
+          </div>
+          <a mat-flat-button routerLink="/login" class="submit-btn sms-btn-primary">
+            <mat-icon>arrow_back</mat-icon>
+            Back to Sign In
+          </a>
+        </div>
+      } @else {
+        <div class="auth-header">
+          <div class="auth-kicker"><mat-icon>school</mat-icon><span>Student Self-Registration</span></div>
+          <h2>Create Student Account</h2>
+          <p>Fill in your details below. Public registrations receive student access upon approval.</p>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="alert alert-error" role="alert">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+
+        <form class="reg-form" [formGroup]="form" (ngSubmit)="submit()">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Full Name</mat-label>
+            <mat-icon matPrefix class="prefix-icon">person_outline</mat-icon>
+            <input matInput formControlName="fullName" placeholder="e.g., Ananya Sharma" autocomplete="name" />
+            <mat-error>Enter your full name (3–100 characters).</mat-error>
+          </mat-form-field>
+
+          <div class="two-col">
+            <mat-form-field appearance="outline">
+              <mat-label>Email Address</mat-label>
+              <mat-icon matPrefix class="prefix-icon">mail_outline</mat-icon>
+              <input matInput type="email" formControlName="email" placeholder="you@university.edu" autocomplete="email" />
+              <mat-error>Enter a valid email address.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Department</mat-label>
+              <mat-icon matPrefix class="prefix-icon">domain</mat-icon>
+              <mat-select formControlName="department" placeholder="Select department">
+                @for (dept of departments; track dept) {
+                  <mat-option [value]="dept">{{ dept }}</mat-option>
+                }
+              </mat-select>
+              <mat-error>Select your department.</mat-error>
+            </mat-form-field>
+          </div>
+
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Username</mat-label>
+            <mat-icon matPrefix class="prefix-icon">badge</mat-icon>
+            <input matInput formControlName="username" placeholder="e.g., ananya.sharma" autocomplete="username" />
+            <mat-hint>3–40 chars: letters, numbers, . _ -</mat-hint>
+            <mat-error>Enter a valid username (letters, numbers, . _ -).</mat-error>
+          </mat-form-field>
+
+          <div class="two-col">
+            <mat-form-field appearance="outline">
+              <mat-label>Password</mat-label>
+              <mat-icon matPrefix class="prefix-icon">lock_outline</mat-icon>
+              <input
+                matInput
+                formControlName="password"
+                [type]="hidePassword() ? 'password' : 'text'"
+                (input)="onPasswordInput($any($event.target).value)"
+                autocomplete="new-password"
+              />
+              <button mat-icon-button matSuffix type="button" aria-label="Toggle password visibility" (click)="hidePassword.set(!hidePassword())">
+                <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <mat-error>Minimum 8 characters.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+              <mat-label>Confirm Password</mat-label>
+              <mat-icon matPrefix class="prefix-icon">lock</mat-icon>
+              <input
+                matInput
+                formControlName="confirmPassword"
+                [type]="hideConfirm() ? 'password' : 'text'"
+                autocomplete="new-password"
+              />
+              <button mat-icon-button matSuffix type="button" aria-label="Toggle confirm password visibility" (click)="hideConfirm.set(!hideConfirm())">
+                <mat-icon>{{ hideConfirm() ? 'visibility_off' : 'visibility' }}</mat-icon>
+              </button>
+              <mat-error>Confirm your password.</mat-error>
+            </mat-form-field>
+          </div>
+
+          @if (passwordStrength().score > 0) {
+            <div class="strength-box">
+              <div class="strength-track">
+                <div class="strength-fill" [class]="passwordStrength().tone" [style.width.%]="passwordStrength().score"></div>
+              </div>
+              <span class="strength-label" [class]="passwordStrength().tone">
+                Strength: {{ passwordStrength().label }}
+              </span>
+            </div>
+          }
+
+          <p class="pwd-guidance">Use at least 8 characters with a mix of letters and numbers.</p>
+
+          <button mat-flat-button type="submit" class="submit-btn sms-btn-primary" [disabled]="loading()">
+            @if (loading()) {
+              <span class="btn-row"><mat-spinner diameter="18" class="btn-spinner"></mat-spinner>Submitting...</span>
+            } @else {
+              <span class="btn-row">Register Student Account<mat-icon>arrow_forward</mat-icon></span>
+            }
+          </button>
+        </form>
+
+        <div class="signin-row">
+          <span>Already have an account?</span>
+          <a routerLink="/login">Sign in</a>
+        </div>
+      }
+    </div>
+  </section>
+</div>
