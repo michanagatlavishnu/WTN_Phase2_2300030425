@@ -347,3 +347,5 @@ body {
   text-align: right;
   white-space: nowrap;
 }
+
+.search-empty { color: #67637a; padding: 18px 4px; font-size: 14px; line-height: 1.5; }

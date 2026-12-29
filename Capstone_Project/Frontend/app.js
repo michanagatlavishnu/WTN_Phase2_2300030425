@@ -307,7 +307,7 @@ function render() {
           ? '<button class="primary" data-action="new-drive">+ Create drive</button>'
           : "",
       ) +
-      `<div class="filterbar"><div class="search">⌕ <input id="driveSearch" placeholder="Search company or role"></div></div><div class="drive-grid">${drives.length ? drives.map((d) => `<article class="drive-card" data-search="${esc((d.company_name + " " + d.title).toLowerCase())}"><div class="card-top"><div class="company-logo">${esc(d.company_name[0].toUpperCase())}</div>${status(d.status)}</div><h3>${esc(d.company_name)}</h3><p class="role">${esc(d.title)}</p><div class="card-meta"><span>⌖ ${esc(d.location || "Not specified")}</span><span>◷ ${esc(d.job_type)}</span><span>${esc(d.package || "Package not specified")}</span></div><p class="criteria">Min CGPA ${esc(d.min_cgpa)} · Max backlogs ${esc(d.max_backlogs)}<br>${esc(d.allowed_departments || "All departments")}${d.graduation_year ? " · " + esc(d.graduation_year) : ""}</p><div class="card-footer"><small>Deadline: ${esc(date(d.deadline))}</small>${user.role === "student" ? `<button class="primary" data-action="apply" data-id="${d.id}">View & apply</button>` : user.role === "officer" || companies.find((c) => c.id === d.company_id)?.owner_id === user.id ? `<button class="outline" data-action="toggle-drive" data-id="${d.id}">${d.status === "open" ? "Close" : "Reopen"}</button>` : ""}</div>${user.role === "officer" ? `<div class="eligibility-action"><button class="text-button" data-action="eligible-students" data-id="${d.id}">View eligible students →</button></div>` : ""}</article>`).join("") : empty("No drives have been created yet.")}</div>`;
+      `<div class="filterbar"><div class="search">⌕ <input id="driveSearch" type="search" aria-label="Search placement drives by company or role" placeholder="Search by company or role"></div></div><div class="drive-grid">${drives.length ? drives.map((d) => `<article class="drive-card" data-search="${esc((d.company_name + " " + d.title).toLowerCase())}"><div class="card-top"><div class="company-logo">${esc(d.company_name[0].toUpperCase())}</div>${status(d.status)}</div><h3>${esc(d.company_name)}</h3><p class="role">${esc(d.title)}</p><div class="card-meta"><span>⌖ ${esc(d.location || "Not specified")}</span><span>◷ ${esc(d.job_type)}</span><span>${esc(d.package || "Package not specified")}</span></div><p class="criteria">Min CGPA ${esc(d.min_cgpa)} · Max backlogs ${esc(d.max_backlogs)}<br>${esc(d.allowed_departments || "All departments")}${d.graduation_year ? " · " + esc(d.graduation_year) : ""}</p><div class="card-footer"><small>Deadline: ${esc(date(d.deadline))}</small>${user.role === "student" ? `<button class="primary" data-action="apply" data-id="${d.id}">View & apply</button>` : user.role === "officer" || companies.find((c) => c.id === d.company_id)?.owner_id === user.id ? `<button class="outline" data-action="toggle-drive" data-id="${d.id}">${d.status === "open" ? "Close" : "Reopen"}</button>` : ""}</div>${user.role === "officer" ? `<div class="eligibility-action"><button class="text-button" data-action="eligible-students" data-id="${d.id}">View eligible students →</button></div>` : ""}</article>`).join("") : empty(user.role === "student" ? "There are no placement drives to explore yet. Check back soon." : "No placement drives have been created yet.")}</div><p id="driveSearchEmpty" class="search-empty" role="status" hidden>No drives match your search. Try another company or role.</p>`;
   }
   if (view === "applications") {
     html =
@@ -332,7 +332,7 @@ function render() {
                 `<tr><td><strong>${esc(a.company_name)}</strong><br><small>${esc(a.drive_title)}</small></td><td>${user.role === "student" ? esc(date(a.applied_at + "Z")) : esc(a.student_name)}</td><td>${status(a.status)}</td><td>${a.aptitude_score ?? "—"} / ${a.technical_score ?? "—"}</td><td><button class="text-button" data-action="application" data-id="${a.id}">${user.role === "student" ? "Details" : "Manage"} →</button></td></tr>`,
             ),
           )
-        : empty("Applications will appear here when students apply."));
+        : empty(user.role === "student" ? "You haven’t applied to any drives yet. Explore placement drives to get started." : "Applications will appear here when students apply."));
   }
   if (view === "interviews") {
     html =
@@ -343,7 +343,7 @@ function render() {
       ) +
       (interviews.length
         ? `<div class="schedule-grid">${interviews.map((i) => `<article class="schedule-card"><div class="schedule-date"><b>${esc(new Date(i.scheduled_at).getDate())}</b><span>${esc(new Date(i.scheduled_at).toLocaleString(undefined, { month: "short" }).toUpperCase())}</span></div><div><span class="pill purple-pill">INTERVIEW</span><h3>${esc(i.company_name)} · ${esc(i.drive_title)}</h3><p>${esc(date(i.scheduled_at))} · ${esc(i.location)}${user.role !== "student" ? "<br>Candidate: " + esc(i.student_name) : ""}${i.notes ? "<br>" + esc(i.notes) : ""}</p></div></article>`).join("")}</div>`
-        : empty("No interviews have been scheduled."));
+        : empty(user.role === "student" ? "You don’t have any interviews scheduled yet." : "No interviews have been scheduled yet."));
   }
   if (view === "results") {
     const results = apps.filter((a) =>
@@ -369,7 +369,7 @@ function render() {
                 `<tr><td><strong>${esc(a.company_name)}</strong><br><small>${esc(a.drive_title)}</small></td><td>${esc(user.role === "student" ? date(a.applied_at + "Z") : a.student_name)}</td><td>${status(a.status)}</td><td>${a.aptitude_score ?? "—"} / ${a.technical_score ?? "—"}</td><td>${esc(a.result_notes || "—")}</td></tr>`,
             ),
           )
-        : empty("Selection results will appear here when published."));
+        : empty(user.role === "student" ? "Your selection results will appear here when they’re available." : "Selection results will appear here when published."));
   }
   if (view === "offers") {
     const offers = cache.offers || [];
@@ -398,7 +398,7 @@ function render() {
                 `<tr><td><strong>${esc(o.company_name)}</strong><br><small>${esc(o.job_title)}</small></td><td>${esc(user.role === "student" ? o.joining_date || "Not specified" : o.student_name)}</td><td>${esc(o.compensation || "Not specified")}</td><td>${status(o.status)}</td><td><button class="text-button" data-action="offer" data-id="${o.id}">${user.role === "student" ? "View" : "Manage"} →</button></td></tr>`,
             ),
           )
-        : empty("Placement offers will appear here when created."));
+        : empty(user.role === "student" ? "You don’t have any placement offers yet." : "Placement offers will appear here when created."));
   }
   if (view === "profile") {
     const p = cache.profile || {};
@@ -471,7 +471,7 @@ function render() {
       ) +
       (notes.length
         ? `<section class="panel">${notes.map((n) => `<div class="notification-row"><div><strong>${esc(n.message)}</strong><small>${esc(date(n.created_at + "Z"))}</small></div>${!n.read_at ? `<button class="text-button" data-action="read-notification" data-id="${n.id}">Mark as read</button>` : ""}</div>`).join("")}</section>`
-        : empty("You have no notifications."));
+        : empty("You’re all caught up. New updates will appear here."));
   }
   target.innerHTML = html;
   if (view === "students" && user.role === "officer") {
@@ -521,6 +521,16 @@ function render() {
 function safeResumeLink(value) {
   try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : ""; }
   catch { return ""; }
+}
+function resumeForApplicant(application) {
+  if (application.has_resume) {
+    return `<a class="text-button" href="/api/students/${application.student_id}/resume">Download student resume</a>`;
+  }
+  const url = safeResumeLink(application.resume_url);
+  if (url) {
+    return `<a class="text-button" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open student resume link</a>`;
+  }
+  return "No resume provided.";
 }
 function initials(name) {
   return name
@@ -690,7 +700,7 @@ async function action(name, id) {
     }
     formModal(
       `Manage ${a.student_name}`,
-      `<p>${esc(a.company_name)} · ${esc(a.drive_title)}<br>CGPA: ${esc(a.cgpa ?? "Not provided")} · ${esc(a.department || "Department not set")}<br>${a.has_resume ? `<a class="text-button" href="/api/students/${a.student_id}/resume">Download student resume</a>` : safeResumeLink(a.resume_url) ? `<a class="text-button" href="${esc(safeResumeLink(a.resume_url))}" target="_blank" rel="noopener noreferrer">Open student resume link</a>` : "No resume provided."}</p><label>Application stage<select name="status">${["applied", "assessment", "interview", "selected", "rejected"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}</select></label>${field("aptitude_score", "Aptitude score (0–100)", "number", a.aptitude_score ?? "", 'min="0" max="100" step="0.01"')}${field("technical_score", "Technical score (0–100)", "number", a.technical_score ?? "", 'min="0" max="100" step="0.01"')}<label>Result notes<textarea name="result_notes" rows="3">${esc(a.result_notes)}</textarea></label>`,
+      `<p>${esc(a.company_name)} · ${esc(a.drive_title)}<br>CGPA: ${esc(a.cgpa ?? "Not provided")} · ${esc(a.department || "Department not set")}<br>${resumeForApplicant(a)}</p><label>Application stage<select name="status">${["applied", "assessment", "interview", "selected", "rejected"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}</select></label>${field("aptitude_score", "Aptitude score (0–100)", "number", a.aptitude_score ?? "", 'min="0" max="100" step="0.01"')}${field("technical_score", "Technical score (0–100)", "number", a.technical_score ?? "", 'min="0" max="100" step="0.01"')}<label>Result notes<textarea name="result_notes" rows="3">${esc(a.result_notes)}</textarea></label>`,
       "Save changes",
     );
     $("#modalForm").insertAdjacentHTML(
@@ -956,13 +966,16 @@ document.addEventListener("click", (e) => {
     action(button.dataset.action, Number(button.dataset.id)).catch(error);
 });
 document.addEventListener("input", (e) => {
-  if (e.target.id === "driveSearch")
-    $$(".drive-card").forEach(
-      (card) =>
-        (card.hidden = !card.dataset.search.includes(
-          e.target.value.toLowerCase().trim(),
-        )),
-    );
+  if (e.target.id !== "driveSearch") return;
+  const query = e.target.value.toLowerCase().trim();
+  const cards = $$(".drive-card");
+  let visible = 0;
+  cards.forEach((card) => {
+    card.hidden = !card.dataset.search.includes(query);
+    if (!card.hidden) visible++;
+  });
+  const message = $("#driveSearchEmpty");
+  if (message) message.hidden = !query || !cards.length || visible > 0;
 });
 window.addEventListener("popstate", () => location.reload());
 (async () => {
