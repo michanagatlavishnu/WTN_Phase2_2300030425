@@ -2,7 +2,7 @@
 
 This capstone connects students, placement officers and recruiters. `Frontend/` contains the HTML, CSS and browser JavaScript. `Backend/` contains the Node.js gateway, seven service processes, SQLite database code, tests and deployment templates. The gateway serves the frontend and forwards API requests to the services.
 
-## Run on macOS
+## Run this project
 
 Install Node.js 22.16 or newer. From this folder:
 
