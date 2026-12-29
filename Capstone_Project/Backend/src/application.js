@@ -11,7 +11,7 @@ const {
 } = require("./common");
 const { check } = require("./eligibility");
 const scanner = require("./scanner");
-const query = `SELECT a.*,u.name AS student_name,u.email AS student_email,s.department,s.cgpa,d.title AS drive_title,d.company_id,c.name AS company_name,c.owner_id FROM applications a JOIN users u ON u.id=a.student_id JOIN students s ON s.user_id=u.id JOIN drives d ON d.id=a.drive_id JOIN companies c ON c.id=d.company_id`;
+const query = `SELECT a.*,u.name AS student_name,u.email AS student_email,s.department,s.cgpa,s.resume_url,EXISTS(SELECT 1 FROM resumes r WHERE r.student_id=s.user_id) AS has_resume,d.title AS drive_title,d.company_id,c.name AS company_name,c.owner_id FROM applications a JOIN users u ON u.id=a.student_id JOIN students s ON s.user_id=u.id JOIN drives d ON d.id=a.drive_id JOIN companies c ON c.id=d.company_id`;
 const offerQuery = `SELECT o.id,o.application_id,o.job_title,o.compensation,o.joining_date,o.details,o.status,o.created_at,o.updated_at,(o.letter IS NOT NULL) AS has_letter,a.student_id,a.status AS application_status,u.name AS student_name,d.title AS drive_title,c.name AS company_name,c.owner_id FROM offers o JOIN applications a ON a.id=o.application_id JOIN users u ON u.id=a.student_id JOIN drives d ON d.id=a.drive_id JOIN companies c ON c.id=d.company_id`;
 function offerAccess(offer, user) {
   if (!offer) fail(404, "Offer not found.");

@@ -418,6 +418,12 @@ test("full placement workflow, permissions and persistence", async (t) => {
   });
   assert.equal(r.status, 201, JSON.stringify(r.body));
   const application = r.body.id;
+  const applicationsWithResume = await call("applications", {cookie: recruiter});
+  assert.equal(applicationsWithResume.body.find(item => item.id === application).has_resume, true);
+  assert.equal((await call("students/me/resume", {method:"DELETE", cookie: student})).status, 200);
+  const applicationsWithoutResume = await call("applications", {cookie: recruiter});
+  assert.equal(applicationsWithoutResume.body.find(item => item.id === application).has_resume, false);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/students/me/resume`, {method:"PUT", headers:{"content-type":"application/pdf", cookie:student}, body:Buffer.from("%PDF-1.7\n%%EOF")})).status, 200);
   const download = await fetch(
     `http://127.0.0.1:${port}/api/students/${studentId}/resume`,
     { headers: { cookie: recruiter } },

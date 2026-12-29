@@ -116,7 +116,7 @@ module.exports = async ({ req, res, url, data, user }) => {
     return login(res, linked);
   }
   if (req.method === "GET" && url.pathname === "/api/auth/setup")
-    return json(res, 200, { needsOfficer: false, setupKeyRequired: false });
+    return json(res, 200, { needsOfficer: false, setupKeyRequired: false, pdfUploadsEnabled: process.env.DISABLE_PDF_UPLOADS !== "1" });
   if (req.method === "GET" && url.pathname === "/api/auth/me")
     return json(res, 200, { user });
   const officerCreatesStudent =

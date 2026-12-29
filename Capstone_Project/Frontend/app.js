@@ -6,6 +6,7 @@ let user = null,
   stream = null,
   cache = {},
   pendingSession = null;
+let pdfUploadsEnabled = false;
 let firebaseWebKey = null;
 let firebaseGoogleReady = null;
 const rolePaths = {
@@ -494,9 +495,9 @@ function render() {
     const p = cache.profile || {};
     target.insertAdjacentHTML(
       "beforeend",
-      `<section class="panel resume-panel"><p class="eyebrow">RESUME DOCUMENT</p><h3>Resume PDF</h3><p>Upload a PDF up to 5 MB. Recruiters can download it after you apply to their company.</p>${p.has_resume ? `<a class="text-button" href="/api/students/${user.id}/resume">Download current resume</a> <button class="text-button" data-action="delete-resume">Remove</button>` : "<p>No resume uploaded.</p>"}<form id="resumeForm"><label>Choose a PDF<input type="file" name="resume" accept="application/pdf,.pdf" required></label><button class="primary" type="submit">Upload resume</button></form></section>`,
+      `<section class="panel resume-panel"><p class="eyebrow">RESUME DOCUMENT</p><h3>Resume PDF</h3>${pdfUploadsEnabled ? "<p>Upload a PDF up to 5 MB. Recruiters can download it after you apply to their company.</p>" : "<p>PDF uploads are currently unavailable. Add a resume link using Edit profile.</p>"}${p.has_resume ? `<a class="text-button" href="/api/students/${user.id}/resume">Download current resume</a> <button class="text-button" data-action="delete-resume">Remove</button>` : "<p>No resume uploaded.</p>"}${pdfUploadsEnabled ? '<form id="resumeForm"><label>Choose a PDF<input type="file" name="resume" accept="application/pdf,.pdf" required></label><button class="primary" type="submit">Upload resume</button></form>' : ""}</section>`,
     );
-    $("#resumeForm").onsubmit = async (e) => {
+    if ($("#resumeForm")) $("#resumeForm").onsubmit = async (e) => {
       e.preventDefault();
       const file = e.currentTarget.elements.resume.files[0];
       if (!file || file.size > 5 * 1024 * 1024)
@@ -516,6 +517,10 @@ function render() {
       }
     };
   }
+}
+function safeResumeLink(value) {
+  try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : ""; }
+  catch { return ""; }
 }
 function initials(name) {
   return name
@@ -685,7 +690,7 @@ async function action(name, id) {
     }
     formModal(
       `Manage ${a.student_name}`,
-      `<p>${esc(a.company_name)} · ${esc(a.drive_title)}<br>CGPA: ${esc(a.cgpa ?? "Not provided")} · ${esc(a.department || "Department not set")}<br><a class="text-button" href="/api/students/${a.student_id}/resume">Download student resume</a></p><label>Application stage<select name="status">${["applied", "assessment", "interview", "selected", "rejected"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}</select></label>${field("aptitude_score", "Aptitude score (0–100)", "number", a.aptitude_score ?? "", 'min="0" max="100" step="0.01"')}${field("technical_score", "Technical score (0–100)", "number", a.technical_score ?? "", 'min="0" max="100" step="0.01"')}<label>Result notes<textarea name="result_notes" rows="3">${esc(a.result_notes)}</textarea></label>`,
+      `<p>${esc(a.company_name)} · ${esc(a.drive_title)}<br>CGPA: ${esc(a.cgpa ?? "Not provided")} · ${esc(a.department || "Department not set")}<br>${a.has_resume ? `<a class="text-button" href="/api/students/${a.student_id}/resume">Download student resume</a>` : safeResumeLink(a.resume_url) ? `<a class="text-button" href="${esc(safeResumeLink(a.resume_url))}" target="_blank" rel="noopener noreferrer">Open student resume link</a>` : "No resume provided."}</p><label>Application stage<select name="status">${["applied", "assessment", "interview", "selected", "rejected"].map((s) => `<option value="${s}" ${a.status === s ? "selected" : ""}>${s[0].toUpperCase() + s.slice(1)}</option>`).join("")}</select></label>${field("aptitude_score", "Aptitude score (0–100)", "number", a.aptitude_score ?? "", 'min="0" max="100" step="0.01"')}${field("technical_score", "Technical score (0–100)", "number", a.technical_score ?? "", 'min="0" max="100" step="0.01"')}<label>Result notes<textarea name="result_notes" rows="3">${esc(a.result_notes)}</textarea></label>`,
       "Save changes",
     );
     $("#modalForm").insertAdjacentHTML(
@@ -963,6 +968,7 @@ window.addEventListener("popstate", () => location.reload());
 (async () => {
   try {
     const setup = await api("auth/setup");
+    pdfUploadsEnabled = setup.pdfUploadsEnabled === true;
     needsOfficer = setup.needsOfficer;
     setupKeyRequired = setup.setupKeyRequired;
     $("#setupNote").hidden = !needsOfficer;
